@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Puni Clean Search, Add & Filters
 // @namespace    https://github.com/yisonPylkita/mal-css
-// @version      2.2.1
+// @version      2.2.2
 // @description  Search and add anime from your list or MAL, with collection filters.
 // @match        https://myanimelist.net/animelist/*
 // @run-at       document-end
@@ -1213,7 +1213,10 @@
   searchButton.addEventListener('click', () => openSearch());
   panel.querySelector('.qa-close').addEventListener('click', close);
   backdrop.addEventListener('click', close);
-  panel.querySelector('.qa-back').addEventListener('click', () => showStep('search'));
+  panel.querySelector('.qa-back').addEventListener('click', () => {
+    setSearchMode();
+    showStep('search');
+  });
   panel.querySelector('#qa-again').addEventListener('click', () => openSearch());
   panel.querySelector('#qa-refresh').addEventListener('click', () => location.reload());
   qfApply.addEventListener('click', applyFilterState);
@@ -1226,6 +1229,31 @@
   });
 
   input.addEventListener('input', () => render(input.value));
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const imageLink = event.target.closest('.list-item .data.image a[href*="/anime/"]');
+    if (!imageLink) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const id = Number((imageLink.getAttribute('href') || '').match(/\/anime\/(\d+)/)?.[1]);
+    if (!id) return;
+    const open = () => {
+      const entry = library.get(id);
+      if (!entry) {
+        location.href = imageLink.href;
+        return;
+      }
+      openShell(imageLink);
+      panel.classList.remove('qa-panel-filters', 'qa-panel-sort');
+      titleEl.textContent = 'Update status';
+      panel.setAttribute('aria-label', 'Update anime status');
+      input.value = '';
+      pick({ kind: 'local', anime: localAnime(id, entry), owned: entry });
+    };
+    if (libraryReady) open();
+    else loadLibrary().then(open);
+  });
   const isTyping = (event) => {
     const target = event.target;
     return target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable);
