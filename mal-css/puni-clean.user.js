@@ -8,8 +8,8 @@
 // @grant        none
 // @homepageURL  https://yisonpylkita.github.io/mal-css/
 // @supportURL   https://github.com/yisonPylkita/mal-css
-// @updateURL    https://yisonpylkita.github.io/mal-css/puni-clean.user.js
-// @downloadURL  https://yisonpylkita.github.io/mal-css/puni-clean.user.js
+// @updateURL    https://raw.githubusercontent.com/yisonPylkita/yisonPylkita.github.io/main/mal-css/puni-clean.user.js
+// @downloadURL  https://raw.githubusercontent.com/yisonPylkita/yisonPylkita.github.io/main/mal-css/puni-clean.user.js
 // ==/UserScript==
 
 (() => {
