@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Puni Clean Search, Add & Filters
 // @namespace    https://github.com/yisonPylkita/mal-css
-// @version      2.2.0
+// @version      2.2.1
 // @description  Search and add anime from your list or MAL, with collection filters.
 // @match        https://myanimelist.net/animelist/*
 // @run-at       document-end
@@ -51,6 +51,7 @@
   [...GENRES.Genres, ...GENRES.Demographics, ...GENRES.Themes].forEach(([id, name]) => nameById.set(Number(id), name));
   const themeIds = new Set(GENRES.Themes.map(([id]) => Number(id)));
   const HENTAI_GENRE = 12;
+  const LEGACY_ADDED_AT = {"64":1795359835,"79":1795359835,"120":1795359835,"121":1795359835,"157":1795359835,"403":1795359835,"488":1795359835,"855":1795359835,"877":1795359835,"1303":1795359835,"1519":1795359835,"1722":1795359835,"2404":1795359835,"2418":1795359835,"2605":1795359835,"2963":1795359835,"3011":1795359835,"3089":1795359835,"3229":1795359835,"3667":1795359835,"3702":1795359835,"3958":1795359835,"4181":1795359835,"4720":1795359835,"4725":1795359835,"5030":1795359835,"5060":1795359835,"5112":1795359835,"5734":1795359835,"5958":1795359835,"6030":1795359835,"6045":1795359835,"6205":1795359835,"6573":1795359835,"6574":1795359835,"6893":1795359835,"6973":1795359835,"7054":1795359835,"7338":1795359835,"7592":1795359835,"7674":1795359835,"8086":1795359835,"8129":1795359835,"8425":1795359835,"8676":1795359835,"8795":1795359835,"8876":1795359835,"8915":1795359835,"9213":1795359835,"9289":1795359835,"9989":1795359835,"10012":1795359835,"10155":1795359835,"10162":1795359835,"10163":1795359835,"10187":1795359835,"10213":1795359835,"10216":1795359835,"10278":1795359835,"10357":1795359835,"10396":1795359835,"10456":1795359835,"10464":1795359835,"10490":1795359835,"10568":1795359835,"10711":1795359835,"10779":1795359835,"11013":1795359835,"11079":1795359835,"11179":1795359835,"11433":1795359835,"11665":1795359835,"11703":1795359835,"11769":1795359835,"11843":1795359835,"12175":1795359835,"12317":1795359835,"12445":1795359835,"12611":1795359835,"12679":1795359835,"13333":1795359835,"13367":1795359835,"13663":1795359835,"14045":1795359835,"14227":1795359835,"14289":1795359835,"14513":1795359835,"14515":1795359835,"14827":1795359835,"15037":1795359835,"15051":1795359835,"15109":1795359835,"15119":1795359835,"15125":1795359835,"15379":1795359835,"15687":1795359835,"16011":1795359835,"16067":1795359835,"16157":1795359835,"16397":1795359835,"16512":1795359835,"16732":1795359835,"16910":1795359835,"17082":1795359835,"17247":1795359835,"17397":1795359835,"17505":1795359835,"17513":1795359835,"17549":1795359835,"17831":1795359835,"17909":1795359835,"18153":1795359835,"18495":1795359835,"19151":1795359835,"19365":1795359835,"20033":1795359835,"20555":1795359835};
 
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const typeLabel = (type) => {
@@ -98,6 +99,10 @@
       const genreIds = [...(item.genres || []), ...(item.demographics || [])]
         .map((genre) => Number(genre.id))
         .filter(Boolean);
+      const createdAt = Number(item.created_at) || 0;
+      const updatedAt = Number(item.updated_at) || 0;
+      const legacyAddedAt = LEGACY_ADDED_AT?.[id] || 0;
+      const addedAt = createdAt || legacyAddedAt || updatedAt;
       library.set(id, {
         status: key,
         watched: Number(item.num_watched_episodes) || 0,
@@ -110,8 +115,10 @@
         year: parseYear(item.anime_start_date_string),
         releaseDate: parseReleaseDate(item.anime_start_date_string),
         airingStatus: Number(item.anime_airing_status) || 0,
-        createdAt: Number(item.created_at) || 0,
-        updatedAt: Number(item.updated_at) || 0,
+        createdAt,
+        updatedAt,
+        addedAt,
+        addedAtSource: createdAt ? 'created' : ((legacyAddedAt || updatedAt) ? 'import' : 'unknown'),
         genres: genreIds,
         tags: String(item.tags || '').split(',').map((tag) => tag.trim()).filter(Boolean)
       });
@@ -296,7 +303,7 @@
           <div class="qf-label">Direction</div>
           <div class="qf-chips" id="qs-directions"></div>
         </div>
-        <div class="qf-note">Release date uses MAL's anime start date; not-yet-aired titles go last. Added uses the date the title entered your list.</div>
+        <div class="qf-note">Release date uses MAL's anime start date; not-yet-aired titles go last. Added uses the list creation date, or the bulk-import update time when MAL has no creation date. Last changed uses the last list edit, not a status-change history.</div>
       </div>
       <div class="qf-actions">
         <button type="button" class="qa-button" id="qs-reset">Default order</button>
@@ -362,7 +369,7 @@
     { key: 'default', label: 'Default order' },
     { key: 'release', label: 'Release date' },
     { key: 'added', label: 'Added to library' },
-    { key: 'updated', label: 'Last updated' },
+    { key: 'updated', label: 'Last changed' },
     { key: 'title', label: 'Title' },
     { key: 'score', label: 'MAL score' },
     { key: 'myScore', label: 'My score' },
@@ -382,7 +389,7 @@
   const sortShort = {
     release: 'Release',
     added: 'Added',
-    updated: 'Updated',
+    updated: 'Changed',
     title: 'Title',
     score: 'MAL',
     myScore: 'Mine',
@@ -1045,7 +1052,7 @@
   const sortEntryValue = (entry, key) => {
     if (!entry) return null;
     if (key === 'release') return entry.airingStatus === 3 ? null : entry.releaseDate;
-    if (key === 'added') return entry.createdAt || null;
+    if (key === 'added') return entry.addedAt || null;
     if (key === 'updated') return entry.updatedAt || null;
     if (key === 'title') return entry.title || null;
     if (key === 'score') return entry.score > 0 ? entry.score : null;
