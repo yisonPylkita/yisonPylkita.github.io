@@ -1,0 +1,1046 @@
+// ==UserScript==
+// @name         Puni Clean Search, Add & Filters
+// @namespace    https://github.com/yisonPylkita/mal-css
+// @version      2.1.0
+// @description  Search and add anime from your list or MAL, with collection filters.
+// @match        https://myanimelist.net/animelist/*
+// @run-at       document-end
+// @grant        none
+// @homepageURL  https://yisonpylkita.github.io/mal-css/
+// @supportURL   https://github.com/yisonPylkita/mal-css
+// @updateURL    https://yisonpylkita.github.io/mal-css/puni-clean.user.js
+// @downloadURL  https://yisonpylkita.github.io/mal-css/puni-clean.user.js
+// ==/UserScript==
+
+(() => {
+  const OWNER_CSS = "@\\import url(\"https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Space+Mono:wght@400;700&display=swap\");\n\n:root {\n  --paper: #f1e4c8;\n  --card: #fff9ea;\n  --ink: #221f1a;\n  --muted: #766c5c;\n  --dim: #a39782;\n  --accent: #d9543b;\n  --teal: #2e7865;\n  --watch: #7cc6a4;\n  --done: #8fc4d8;\n  --hold: #e5c06d;\n  --drop: #ec9a86;\n  --plan: #b9ad99;\n}\n\n* {\n  box-sizing: border-box;\n}\n\nhtml {\n  background: var(--paper);\n}\n\nbody {\n  min-height: 100vh;\n  margin: 0;\n  padding: 0;\n  background-color: var(--paper) !important;\n  background-image: radial-gradient(rgba(34, 31, 26, 0.085) 1px, transparent 1px) !important;\n  background-size: 16px 16px !important;\n  color: var(--ink) !important;\n  font-family: \"M PLUS Rounded 1c\", \"Hiragino Maru Gothic ProN\", \"Arial Rounded MT Bold\", sans-serif;\n  font-size: 12px;\n  text-align: left;\n  -webkit-font-smoothing: antialiased;\n}\n\n::selection {\n  background: var(--accent);\n  color: var(--card);\n}\n\na,\na:visited {\n  color: var(--ink);\n  text-decoration: none;\n}\n\na:hover,\na:focus-visible {\n  color: var(--accent);\n}\n\n#headerSmall,\n#menu,\n#menu-button,\n#advanced-options,\n.list-menu-float {\n  display: none !important;\n}\n\n.list-container {\n  width: 100% !important;\n  max-width: none !important;\n  min-height: 100vh;\n  margin: 0 !important;\n  padding: 0 !important;\n  background: transparent !important;\n  border: 0 !important;\n}\n\n.cover-block,\n.cover-block .image-container {\n  display: none !important;\n}\n\n.header {\n  position: relative;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 18px;\n  width: 100% !important;\n  max-width: 1380px;\n  height: 78px;\n  margin: 0 auto !important;\n  padding: 0 20px !important;\n  border: 0 !important;\n  border-bottom: 2px solid var(--ink);\n}\n\n.header .header-menu {\n  position: static !important;\n  min-width: 0;\n}\n\n.header .header-menu .btn-menu {\n  display: block;\n  color: var(--muted);\n  font-family: \"M PLUS Rounded 1c\", sans-serif;\n  font-size: 11px;\n  font-weight: 700;\n  letter-spacing: 0.02em;\n  line-height: 1.4;\n  text-align: left;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.header .header-menu .btn-menu a {\n  color: var(--ink) !important;\n  font-weight: 800;\n}\n\n.header .header-menu .btn-menu a:hover {\n  color: var(--accent) !important;\n}\n\n.header .header-menu .btn-menu #header-menu-button {\n  display: inline !important;\n  margin: 0 !important;\n  padding: 0 !important;\n  color: inherit !important;\n  font: inherit !important;\n  pointer-events: none;\n}\n\n.header .header-menu .btn-menu #header-menu-button i {\n  display: none !important;\n}\n\n.header .header-menu .list-menu {\n  display: none !important;\n}\n\n.header .header-info {\n  display: none !important;\n}\n\n.header .header-title {\n  position: static !important;\n  display: block !important;\n  flex: 0 0 auto;\n  width: auto !important;\n  height: auto !important;\n  margin: 0 !important;\n  padding: 6px 9px;\n  overflow: visible !important;\n  background: var(--ink) !important;\n  border: 2px solid var(--ink);\n  border-radius: 2px;\n  box-shadow: 3px 3px 0 var(--accent);\n  color: var(--paper) !important;\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px !important;\n  font-weight: 700;\n  letter-spacing: 0.08em;\n  text-indent: 0 !important;\n  text-transform: uppercase;\n  white-space: nowrap;\n}\n\n.status-menu-container {\n  position: sticky;\n  top: 0;\n  z-index: 25;\n  width: 100% !important;\n  height: auto !important;\n  margin: 0 !important;\n  padding: 0 !important;\n  background: var(--card) !important;\n  border: 0 !important;\n  border-top: 2px solid var(--ink);\n  border-bottom: 2px solid var(--ink) !important;\n}\n\n.status-menu {\n  display: flex !important;\n  align-items: stretch;\n  gap: 0;\n  width: 100%;\n  max-width: 1380px;\n  min-height: 48px;\n  margin: 0 auto !important;\n  padding: 0 16px !important;\n  border-spacing: 0 !important;\n}\n\n.status-menu .status-button {\n  position: relative;\n  display: flex !important;\n  align-items: center;\n  width: auto !important;\n  height: auto !important;\n  min-height: 48px;\n  margin: 0 !important;\n  padding: 0 12px !important;\n  border: 0 !important;\n  color: var(--ink) !important;\n  font-family: \"M PLUS Rounded 1c\", sans-serif !important;\n  font-size: 12px !important;\n  font-weight: 700 !important;\n  letter-spacing: 0.01em;\n  line-height: 1.2 !important;\n  text-transform: uppercase;\n  white-space: nowrap;\n}\n\n.status-menu .status-button:hover {\n  background: rgba(34, 31, 26, 0.08) !important;\n  color: var(--ink) !important;\n}\n\n.status-menu .status-button.on {\n  background: var(--ink) !important;\n  color: var(--paper) !important;\n}\n\n.status-menu .status-button::after {\n  position: absolute;\n  right: 0;\n  bottom: 0;\n  left: 0;\n  width: auto;\n  height: 3px;\n  background: var(--accent);\n  content: \"\";\n  opacity: 0;\n}\n\n.status-menu .status-button.on::after,\n.status-menu .status-button:hover::after {\n  opacity: 1;\n}\n\n.status-menu-container .search-container {\n  position: static !important;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin-left: auto;\n  padding-left: 10px;\n}\n\n#search-box {\n  display: block !important;\n  width: 170px !important;\n  height: 30px;\n  margin: 0 !important;\n  overflow: hidden;\n  background: var(--card);\n  border: 2px solid var(--ink);\n  border-radius: 0;\n}\n\n#search-box input {\n  width: 100%;\n  height: 100%;\n  padding: 0 8px;\n  background: transparent;\n  border: 0;\n  color: var(--ink);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 9px;\n  outline: 0;\n}\n\n#search-box input::placeholder {\n  color: var(--dim);\n  letter-spacing: 0.02em;\n}\n\n#search-button {\n  display: flex !important;\n  align-items: center;\n  justify-content: center;\n  width: 30px;\n  height: 30px;\n  margin: 0;\n  background: var(--accent);\n  border: 2px solid var(--ink);\n  color: var(--ink) !important;\n  font-size: 14px;\n  line-height: 1;\n}\n\n#search-button:hover {\n  background: var(--teal);\n  color: var(--card) !important;\n}\n\n.list-block {\n  width: 100%;\n  max-width: 1380px;\n  min-height: 0;\n  margin: 0 auto !important;\n  padding: 26px 20px 76px;\n}\n\n.list-unit {\n  width: 100% !important;\n  margin: 0 !important;\n}\n\n.list-unit .list-status-title {\n  display: flex;\n  align-items: flex-end;\n  justify-content: space-between;\n  gap: 16px;\n  width: 100% !important;\n  height: auto !important;\n  margin: 0 !important;\n  padding: 0 2px 12px !important;\n  background: transparent !important;\n  border: 0 !important;\n}\n\n.list-unit .list-status-title .text {\n  display: flex !important;\n  align-items: center;\n  gap: 10px;\n  width: auto !important;\n  height: auto !important;\n  color: var(--ink) !important;\n  font-family: \"M PLUS Rounded 1c\", sans-serif !important;\n  font-size: 32px !important;\n  font-weight: 800;\n  letter-spacing: 0.01em;\n  line-height: 1 !important;\n  text-align: left;\n}\n\n.list-unit .list-status-title .text::before {\n  display: block;\n  width: 14px;\n  height: 14px;\n  flex: 0 0 auto;\n  background: var(--accent);\n  border: 2px solid var(--ink);\n  box-shadow: 2px 2px 0 var(--ink);\n  content: \"\";\n}\n\n.list-unit .list-status-title .stats i {\n  display: none !important;\n}\n\n.list-unit .list-status-title .stats {\n  position: static !important;\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  height: auto !important;\n  margin: 0 0 4px !important;\n  line-height: 1 !important;\n}\n\n.list-unit .list-status-title .stats a {\n  padding-bottom: 2px;\n  border-bottom: 2px solid var(--ink);\n  color: var(--ink);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 9px;\n  font-weight: 700;\n  text-transform: uppercase;\n}\n\n.list-unit .list-status-title .stats a:hover {\n  background: var(--ink);\n  color: var(--card);\n}\n\n.list-unit .list-stats {\n  display: block !important;\n  width: 100% !important;\n  height: auto !important;\n  margin: 0 0 22px !important;\n  padding: 9px 10px !important;\n  background: var(--card) !important;\n  border: 2px solid var(--ink);\n  box-shadow: 3px 3px 0 var(--ink);\n  color: var(--muted) !important;\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 9px;\n  line-height: 1.75;\n  text-align: left;\n}\n\n.list-unit .list-stats .score-label {\n  color: var(--accent);\n  font-weight: 700;\n}\n\n.list-unit .list-stats .floatRightHeader {\n  float: none;\n  display: inline-block;\n  margin: 0 0 0 8px;\n  padding: 0;\n  color: var(--teal) !important;\n  font-size: 9px;\n  text-decoration: underline;\n  text-underline-offset: 2px;\n}\n\n.list-table {\n  display: grid !important;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  gap: 18px;\n  width: 100% !important;\n  margin: 0 !important;\n  padding: 0 4px 14px !important;\n  border: 0 !important;\n  border-collapse: separate !important;\n}\n\n.list-table > tbody {\n  display: block !important;\n  min-width: 0;\n  width: auto !important;\n  margin: 0 !important;\n  padding: 0 !important;\n}\n\n.list-table > tbody:first-child,\n.list-table .list-table-header {\n  display: none !important;\n}\n\n.list-item {\n  display: block !important;\n  min-width: 0;\n  margin: 0 !important;\n  padding: 0 !important;\n  background: transparent !important;\n}\n\n.list-table .list-table-data {\n  position: relative;\n  display: grid !important;\n  grid-template-columns: minmax(0, 1fr) auto;\n  grid-template-rows: auto auto auto;\n  width: 100% !important;\n  margin: 0 !important;\n  padding: 0 !important;\n  overflow: hidden;\n  background: var(--card);\n  border: 2px solid var(--ink) !important;\n  border-radius: 6px;\n  box-shadow: 4px 4px 0 var(--ink);\n  transition: transform 0.18s ease, box-shadow 0.18s ease;\n}\n\n.list-table .list-table-data:hover,\n.list-table .list-table-data:focus-within {\n  box-shadow: 7px 7px 0 var(--ink);\n  transform: translate(-2px, -2px);\n}\n\n.list-table .data {\n  display: block !important;\n  width: auto !important;\n  height: auto !important;\n  margin: 0 !important;\n  padding: 0 !important;\n  background: transparent !important;\n  border: 0 !important;\n  color: var(--ink);\n  text-align: left !important;\n}\n\n.list-table .data.image {\n  grid-column: 1 / 3;\n  grid-row: 1;\n  position: relative;\n  width: auto !important;\n  height: auto !important;\n  aspect-ratio: 3 / 4;\n  margin: 7px 7px 0;\n  overflow: hidden;\n  background: #ddcfb3;\n  border: 2px solid var(--ink) !important;\n  border-radius: 0;\n}\n\n.list-table .data.image a {\n  display: block !important;\n  width: 100%;\n  height: 100%;\n}\n\n.list-table .list-table-data .data.image .image {\n  display: block;\n  width: 100% !important;\n  height: 100% !important;\n  border: 0 !important;\n  border-radius: 0;\n  object-fit: cover !important;\n  object-position: center top;\n  filter: saturate(0.96);\n  transition: transform 0.35s ease, filter 0.25s ease;\n}\n\n.list-table .list-table-data:hover .data.image .image,\n.list-table .list-table-data:focus-within .data.image .image {\n  filter: saturate(1.05);\n  transform: scale(1.045);\n}\n\n.list-table .data.type {\n  position: absolute !important;\n  top: 15px;\n  left: 15px;\n  z-index: 5;\n  width: auto !important;\n  height: auto !important;\n  padding: 2px 5px !important;\n  background: var(--accent) !important;\n  border: 2px solid var(--ink) !important;\n  border-radius: 2px;\n  box-shadow: 2px 2px 0 var(--ink);\n  color: var(--ink) !important;\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  font-weight: 700;\n  letter-spacing: 0.03em;\n  line-height: 1.2;\n  text-transform: uppercase;\n}\n\n.list-table .data.title {\n  grid-column: 1 / 3;\n  grid-row: 2;\n  position: relative;\n  z-index: 3;\n  min-height: 56px;\n  margin: 7px 0 0 !important;\n  padding: 8px 9px 9px !important;\n  background: var(--card) !important;\n  border-top: 2px solid var(--ink) !important;\n}\n\n.list-table .list-table-data .data.title .link.sort {\n  display: -webkit-box;\n  overflow: hidden;\n  color: var(--ink) !important;\n  font-family: \"M PLUS Rounded 1c\", sans-serif !important;\n  font-size: 14px !important;\n  font-weight: 800 !important;\n  letter-spacing: 0.005em;\n  line-height: 1.3 !important;\n  text-overflow: clip;\n  white-space: normal;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n}\n\n.list-table .list-table-data .data.title .link.sort:hover {\n  color: var(--accent) !important;\n}\n\n.list-table .data.title .add-edit-more {\n  display: none !important;\n}\n\n.list-table .data.status {\n  grid-column: 1;\n  grid-row: 3;\n  position: static !important;\n  display: flex !important;\n  align-items: center;\n  gap: 5px;\n  width: auto !important;\n  height: auto !important;\n  padding: 7px 9px !important;\n  background: var(--ink) !important;\n  border-top: 2px solid var(--ink) !important;\n  color: var(--paper) !important;\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 7px;\n  letter-spacing: 0.05em;\n  line-height: 1.2;\n  text-transform: uppercase;\n}\n\n.list-table .data.status::before {\n  width: 5px;\n  height: 5px;\n  flex: 0 0 auto;\n  background: var(--plan);\n  border-radius: 50%;\n  content: \"\";\n}\n\n.list-table .data.status.watching::before {\n  background: var(--watch);\n}\n\n.list-table .data.status.completed::before {\n  background: var(--done);\n}\n\n.list-table .data.status.onhold::before {\n  background: var(--hold);\n}\n\n.list-table .data.status.dropped::before {\n  background: var(--drop);\n}\n\n.list-table .data.status.plantowatch::before,\n.list-table .data.status.plantoread::before {\n  background: var(--plan);\n}\n\n.list-table .data.status.watching::after {\n  content: \"Watching\";\n}\n\n.list-table .data.status.completed::after {\n  content: \"Completed\";\n}\n\n.list-table .data.status.onhold::after {\n  content: \"On hold\";\n}\n\n.list-table .data.status.dropped::after {\n  content: \"Dropped\";\n}\n\n.list-table .data.status.plantowatch::after,\n.list-table .data.status.plantoread::after {\n  content: \"Planned\";\n}\n\n.list-table .data.progress {\n  grid-column: 2;\n  grid-row: 3;\n  padding: 7px 9px !important;\n  background: var(--ink) !important;\n  border-top: 2px solid var(--ink) !important;\n  border-left: 1px solid rgba(255, 249, 234, 0.26) !important;\n  color: var(--paper) !important;\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  letter-spacing: 0.01em;\n  line-height: 1.2;\n  text-align: right !important;\n  white-space: nowrap;\n}\n\n.list-table .data.progress::before {\n  color: #a99d88;\n  content: \"EP \";\n}\n\n.list-table .data.progress .link {\n  color: var(--accent) !important;\n  font-weight: 700;\n}\n\n.list-table .data.progress .agl-sep {\n  color: #a99d88;\n}\n\n.list-table .data.progress .agl-unit {\n  color: #a99d88;\n}\n\n.list-table .data.progress .agl-dash {\n  color: var(--hold);\n}\n\n#footer-block {\n  width: 100% !important;\n  max-width: 1380px;\n  margin: 0 auto !important;\n  padding: 18px 20px 34px !important;\n  background: transparent !important;\n  border: 0;\n  border-top: 2px solid var(--ink);\n}\n\n#copyright,\n#copyright a {\n  color: var(--muted) !important;\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 9px;\n  letter-spacing: 0.01em;\n  line-height: 1.7;\n  text-align: left;\n}\n\n#copyright a {\n  color: var(--ink) !important;\n  border-bottom: 1px solid var(--ink);\n}\n\n#copyright a:hover {\n  color: var(--accent) !important;\n  border-color: var(--accent);\n}\n\n.grecaptcha-badge {\n  visibility: hidden;\n}\n\n@media (max-width: 1120px) {\n  .list-table {\n    gap: 14px;\n  }\n}\n\n@media (max-width: 880px) {\n  .status-menu-container .search-container {\n    display: none !important;\n  }\n\n  .list-table {\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n  }\n}\n\n@media (max-width: 720px) {\n  .list-block {\n    padding: 22px 14px 64px;\n  }\n\n  .list-table {\n    gap: 12px;\n  }\n\n  .header {\n    height: 68px;\n    padding: 0 14px !important;\n  }\n\n  .header .header-menu .btn-menu {\n    font-size: 10px;\n  }\n\n  .header .header-title {\n    padding: 5px 7px;\n    font-size: 7px !important;\n    box-shadow: 2px 2px 0 var(--accent);\n  }\n\n  .status-menu {\n    flex-wrap: wrap;\n    padding: 5px 10px !important;\n  }\n\n  .status-menu .status-button {\n    min-height: 32px;\n    padding: 0 7px !important;\n    font-size: 10px !important;\n  }\n\n  .list-unit .list-status-title .text {\n    font-size: 27px !important;\n  }\n\n  .list-unit .list-stats {\n    font-size: 8px;\n  }\n\n  #footer-block {\n    padding: 16px 14px 28px !important;\n  }\n}\n\n@media (max-width: 540px) {\n  .list-table {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 11px;\n    padding: 0 2px 12px !important;\n  }\n\n  .list-table .list-table-data {\n    box-shadow: 3px 3px 0 var(--ink);\n    border-radius: 5px;\n  }\n\n  .list-table .list-table-data:hover,\n  .list-table .list-table-data:focus-within {\n    box-shadow: 5px 5px 0 var(--ink);\n  }\n\n  .list-table .data.image {\n    margin: 6px 6px 0;\n  }\n\n  .list-table .data.title {\n    min-height: 50px;\n    margin-top: 6px !important;\n    padding: 7px 8px 8px !important;\n  }\n\n  .list-table .list-table-data .data.title .link.sort {\n    font-size: 12px !important;\n  }\n\n  .list-table .data.type {\n    top: 13px;\n    left: 13px;\n    font-size: 7px;\n  }\n\n  .list-table .data.status,\n  .list-table .data.progress {\n    padding: 6px 7px !important;\n    font-size: 6px;\n  }\n\n  .status-menu-container {\n    position: relative;\n    top: auto;\n  }\n\n  .list-unit .list-status-title .text {\n    font-size: 23px !important;\n  }\n\n  .list-unit .list-status-title .text::before {\n    width: 11px;\n    height: 11px;\n  }\n\n  .list-unit .list-stats {\n    margin-bottom: 18px !important;\n    font-size: 7px;\n  }\n\n  .header {\n    height: 62px;\n    gap: 10px;\n    padding: 0 10px !important;\n  }\n\n  .header .header-menu .btn-menu {\n    font-size: 9px;\n    letter-spacing: 0;\n  }\n\n  .header .header-title {\n    padding: 5px 6px;\n    font-size: 6px !important;\n    letter-spacing: 0.04em;\n  }\n\n  .status-menu {\n    padding: 4px 6px !important;\n  }\n\n  .status-menu .status-button {\n    min-height: 29px;\n    padding: 0 6px !important;\n    font-size: 9px !important;\n  }\n}\n\n\n.list-table .list-table-data {\n  grid-template-rows: auto auto;\n}\n\n.list-table .list-table-data > .data:not(.image):not(.title) {\n  display: none !important;\n}\n\n.list-table .data.status,\n.list-table .data.progress,\n.list-table .data.type,\n.list-table .data.score,\n.list-table .data.title .content-status,\n.list-table .data.title .rewatching,\n.list-table .data.title .rereading,\n.list-table .data.title .add-edit-more,\n.list-table .icon-watch,\n.list-table .icon-watch2,\n.list-table .icon-add-episode {\n  display: none !important;\n}\n\n.list-table .data.title {\n  display: flex !important;\n  align-items: center;\n  min-height: 56px;\n  margin: 0 !important;\n  padding: 0 9px !important;\n  border-top: 2px solid var(--ink) !important;\n}\n\n.list-table .list-table-data .data.title .link.sort {\n  width: 100%;\n  font-size: 15px !important;\n}\n\n@media (max-width: 540px) {\n  .list-table .data.title {\n    min-height: 46px;\n    margin: 0 !important;\n    padding: 0 8px !important;\n  }\n\n  .list-table .list-table-data .data.title .link.sort {\n    font-size: 13px !important;\n  }\n}\n\n\n.list-table .list-item.local-hidden {\n  display: none !important;\n}\n\n.status-menu-container .search-container #search-box {\n  width: 170px !important;\n  height: 30px !important;\n  margin: 0 !important;\n}\n\n.status-menu-container .search-container #search-button {\n  width: 30px !important;\n  height: 30px !important;\n  margin: 0 !important;\n}\n\n.status-menu-container .search-container {\n  display: none !important;\n}\n\n.list-unit .list-status-title .stats,\n.list-unit .list-stats {\n  display: none !important;\n}\n\n.qa-actions {\n  display: flex;\n  align-items: center;\n  align-self: center;\n  flex: 0 0 auto;\n  gap: 6px;\n  margin-left: auto;\n}\n\n.qa-action {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n  height: 30px;\n  padding: 0 9px;\n  background: var(--card);\n  border: 2px solid var(--ink);\n  border-radius: 0;\n  box-shadow: 2px 2px 0 var(--ink);\n  color: var(--ink);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 9px;\n  font-weight: 700;\n  letter-spacing: 0.06em;\n  line-height: 1;\n  text-transform: uppercase;\n  cursor: pointer;\n  transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;\n}\n\n.qa-action:hover,\n.qa-action:focus-visible {\n  background: var(--ink);\n  box-shadow: 2px 2px 0 var(--accent);\n  color: var(--paper);\n  outline: 0;\n}\n\n.qa-action.add,\n.qa-action.palette {\n  background: var(--accent);\n}\n\n.qa-action-key {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 22px;\n  height: 16px;\n  padding: 0 3px;\n  background: var(--ink);\n  border: 1px solid var(--ink);\n  color: var(--paper);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 7px;\n  font-weight: 700;\n  letter-spacing: 0.02em;\n  line-height: 1;\n  text-transform: uppercase;\n  white-space: nowrap;\n}\n\n.qa-action:hover .qa-action-key,\n.qa-action:focus-visible .qa-action-key {\n  background: var(--paper);\n  color: var(--ink);\n}\n\n.qa-filter {\n  display: inline-flex;\n  align-items: center;\n  align-self: center;\n  flex: 0 0 auto;\n  gap: 5px;\n  height: 30px;\n  margin-left: 12px;\n  padding: 0 9px;\n  background: var(--card);\n  border: 2px solid var(--ink);\n  border-radius: 0;\n  box-shadow: 2px 2px 0 var(--ink);\n  color: var(--ink);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 9px;\n  font-weight: 700;\n  letter-spacing: 0.06em;\n  line-height: 1;\n  text-transform: uppercase;\n  cursor: pointer;\n}\n\n.qa-filter:hover,\n.qa-filter:focus-visible {\n  background: var(--ink);\n  box-shadow: 2px 2px 0 var(--accent);\n  color: var(--paper);\n  outline: 0;\n}\n\n.qa-backdrop {\n  position: fixed;\n  inset: 0;\n  z-index: 900;\n  background: rgba(34, 31, 26, 0.38);\n  animation: qa-fade 150ms ease both;\n}\n\n.qa-backdrop[hidden] {\n  display: none;\n}\n\nhtml.qa-locked {\n  overflow: hidden;\n}\n\n.qa-toggle {\n  display: flex;\n  align-self: center;\n  align-items: center;\n  flex: 0 0 auto;\n  gap: 7px;\n  height: 30px;\n  margin: 0 0 0 auto;\n  padding: 0 9px;\n  background: var(--ink);\n  border: 2px solid var(--ink);\n  border-radius: 0;\n  box-shadow: 2px 2px 0 var(--accent);\n  color: var(--paper);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 9px;\n  font-weight: 700;\n  letter-spacing: 0.07em;\n  line-height: 1;\n  text-transform: uppercase;\n  cursor: pointer;\n  transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;\n}\n\n.qa-toggle:hover,\n.qa-toggle:focus-visible,\n.qa-toggle[aria-expanded=\"true\"] {\n  background: var(--accent);\n  color: var(--ink);\n  box-shadow: 2px 2px 0 var(--ink);\n}\n\n.qa-toggle:focus-visible {\n  outline: 2px solid var(--ink);\n  outline-offset: 2px;\n}\n\n.qa-toggle-key {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 24px;\n  height: 18px;\n  padding: 0 4px;\n  background: var(--paper);\n  border: 1px solid var(--ink);\n  border-radius: 2px;\n  color: var(--ink);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  font-weight: 700;\n  letter-spacing: 0.02em;\n  line-height: 1;\n  text-transform: uppercase;\n  white-space: nowrap;\n}\n\n.qa-panel {\n  position: fixed;\n  top: 50%;\n  left: 50%;\n  z-index: 901;\n  display: flex;\n  flex-direction: column;\n  width: min(680px, calc(100vw - 32px));\n  max-height: min(82vh, 760px);\n  overflow: hidden;\n  background: var(--card);\n  border: 2px solid var(--ink);\n  border-radius: 8px;\n  box-shadow: 9px 9px 0 var(--ink);\n  color: var(--ink);\n  transform: translate(-50%, -50%);\n  animation: qa-pop 160ms ease both;\n}\n\n.qa-panel[hidden] {\n  display: none;\n}\n\n@keyframes qa-fade {\n  from {\n    opacity: 0;\n  }\n  to {\n    opacity: 1;\n  }\n}\n\n@keyframes qa-pop {\n  from {\n    opacity: 0;\n    transform: translate(-50%, calc(-50% + 9px)) scale(0.985);\n  }\n  to {\n    opacity: 1;\n    transform: translate(-50%, -50%) scale(1);\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .qa-backdrop,\n  .qa-panel {\n    animation: none;\n  }\n}\n\n.qa-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  height: 36px;\n  flex: 0 0 auto;\n  padding: 0 12px;\n  background: var(--ink);\n  color: var(--paper);\n}\n\n.qa-head-title {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 9px;\n  font-weight: 700;\n  letter-spacing: 0.12em;\n  text-transform: uppercase;\n}\n\n.qa-head-title::before {\n  width: 8px;\n  height: 8px;\n  flex: 0 0 auto;\n  background: var(--accent);\n  border: 1px solid var(--paper);\n  content: \"\";\n}\n\n.qa-head-right {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n\n.qa-demo {\n  padding: 2px 5px;\n  border: 1px solid rgba(241, 228, 200, 0.5);\n  color: var(--paper);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 7px;\n  font-weight: 700;\n  letter-spacing: 0.09em;\n  line-height: 1;\n  opacity: 0.7;\n  text-transform: uppercase;\n}\n\n.qa-close {\n  display: grid;\n  place-items: center;\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  background: transparent;\n  border: 0;\n  color: var(--paper);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 17px;\n  line-height: 1;\n  cursor: pointer;\n}\n\n.qa-close:hover,\n.qa-close:focus-visible {\n  background: var(--accent);\n  color: var(--ink);\n  outline: 0;\n}\n\n.qa-step {\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n}\n\n.qa-step[hidden] {\n  display: none;\n}\n\n.qa-search {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex: 0 0 auto;\n  padding: 13px 16px;\n  border-bottom: 2px solid var(--ink);\n}\n\n.qa-search-mark {\n  display: grid;\n  place-items: center;\n  width: 28px;\n  height: 28px;\n  flex: 0 0 auto;\n  background: var(--accent);\n  border: 2px solid var(--ink);\n  box-shadow: 2px 2px 0 var(--ink);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 15px;\n  font-weight: 700;\n  line-height: 1;\n}\n\n.qa-search input {\n  width: 100%;\n  min-width: 0;\n  padding: 0;\n  background: transparent;\n  border: 0;\n  color: var(--ink);\n  font-family: \"M PLUS Rounded 1c\", sans-serif;\n  font-size: 18px;\n  font-weight: 700;\n  outline: 0;\n}\n\n.qa-search input::placeholder {\n  color: var(--dim);\n  font-weight: 500;\n}\n\n.qa-results {\n  min-height: 0;\n  max-height: min(420px, 48vh);\n  padding: 5px 0;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n}\n\n.qa-result {\n  position: relative;\n  display: grid;\n  grid-template-columns: 46px minmax(0, 1fr) auto 20px;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  padding: 7px 16px;\n  background: transparent;\n  border: 0;\n  color: var(--ink);\n  text-align: left;\n  cursor: pointer;\n}\n\n.qa-result:hover,\n.qa-result[aria-selected=\"true\"] {\n  background: rgba(34, 31, 26, 0.07);\n  box-shadow: inset 3px 0 0 var(--accent);\n}\n\n.qa-result.is-owned {\n  grid-template-columns: 46px minmax(0, 1fr) auto auto;\n  background: rgba(34, 31, 26, 0.025);\n  box-shadow: inset 3px 0 0 var(--owned-color);\n}\n\n.qa-result.is-owned.watching {\n  --owned-color: var(--watch);\n}\n\n.qa-result.is-owned.completed {\n  --owned-color: var(--done);\n}\n\n.qa-result.is-owned.onhold {\n  --owned-color: var(--hold);\n}\n\n.qa-result.is-owned.dropped {\n  --owned-color: var(--drop);\n}\n\n.qa-result.is-owned.plantowatch {\n  --owned-color: var(--plan);\n}\n\n.qa-result.is-owned:hover,\n.qa-result.is-owned[aria-selected=\"true\"] {\n  background: rgba(34, 31, 26, 0.07);\n  box-shadow: inset 3px 0 0 var(--owned-color);\n}\n\n.qa-result:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: -2px;\n}\n\n.qa-result img {\n  display: block;\n  width: 46px;\n  height: 64px;\n  background: #ddcfb3;\n  border: 1px solid var(--ink);\n  object-fit: cover;\n}\n\n.qa-result-title {\n  display: -webkit-box;\n  overflow: hidden;\n  font-family: \"M PLUS Rounded 1c\", sans-serif;\n  font-size: 14px;\n  font-weight: 800;\n  line-height: 1.25;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n}\n\n.qa-result-meta {\n  margin-top: 3px;\n  color: var(--muted);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  letter-spacing: 0.04em;\n  line-height: 1.3;\n  text-transform: uppercase;\n}\n\n.qa-result-score {\n  min-width: 46px;\n  padding: 3px 6px;\n  background: var(--card);\n  border: 2px solid var(--ink);\n  box-shadow: 2px 2px 0 var(--ink);\n  color: var(--teal);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 9px;\n  font-weight: 700;\n  line-height: 1.2;\n  text-align: center;\n}\n\n.qa-result-plus {\n  display: grid;\n  place-items: center;\n  width: 20px;\n  height: 20px;\n  background: var(--card);\n  border: 2px solid var(--ink);\n  box-shadow: 2px 2px 0 var(--ink);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 11px;\n  font-weight: 700;\n  line-height: 1;\n  opacity: 0.55;\n}\n\n.qa-result:hover .qa-result-plus,\n.qa-result[aria-selected=\"true\"] .qa-result-plus {\n  background: var(--accent);\n  opacity: 1;\n}\n\n.qa-owned-badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 4px 7px;\n  background: var(--plan);\n  border: 2px solid var(--ink);\n  box-shadow: 2px 2px 0 var(--ink);\n  color: var(--ink);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 7.5px;\n  font-weight: 700;\n  line-height: 1;\n  text-transform: uppercase;\n  white-space: nowrap;\n}\n\n.qa-owned-badge-label {\n  color: rgba(34, 31, 26, 0.62);\n  font-size: 7px;\n  letter-spacing: 0.06em;\n}\n\n.qa-owned-badge-sep {\n  color: rgba(34, 31, 26, 0.45);\n}\n\n.qa-owned-badge-status {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  font-size: 7.5px;\n  letter-spacing: 0.03em;\n}\n\n.qa-owned-badge.watching {\n  background: var(--watch);\n}\n\n.qa-owned-badge.completed {\n  background: var(--done);\n}\n\n.qa-owned-badge.onhold {\n  background: var(--hold);\n}\n\n.qa-owned-badge.dropped {\n  background: var(--drop);\n}\n\n.qa-owned-badge .qa-dot {\n  width: 6px;\n  height: 6px;\n  background: var(--card);\n}\n\n.qa-section {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 9px 16px 5px;\n  background: rgba(34, 31, 26, 0.03);\n  border-top: 1px solid rgba(34, 31, 26, 0.14);\n  color: var(--muted);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 7px;\n  font-weight: 700;\n  letter-spacing: 0.1em;\n  line-height: 1;\n  text-transform: uppercase;\n}\n\n.qa-section:first-child {\n  padding-top: 8px;\n  border-top: 0;\n}\n\n.qa-search-hint {\n  padding: 10px 16px 11px;\n  border-top: 1px dashed rgba(34, 31, 26, 0.18);\n  color: var(--dim);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 7.5px;\n  letter-spacing: 0.03em;\n  line-height: 1.4;\n  text-transform: uppercase;\n}\n\n.qa-help {\n  padding: 20px 16px 22px;\n}\n\n.qa-help-title {\n  font-family: \"M PLUS Rounded 1c\", sans-serif;\n  font-size: 15px;\n  font-weight: 800;\n  line-height: 1.25;\n}\n\n.qa-help-sub {\n  margin-top: 5px;\n  color: var(--muted);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  letter-spacing: 0.03em;\n  line-height: 1.5;\n  text-transform: uppercase;\n}\n\n.qa-keys {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 9px 14px;\n  margin-top: 16px;\n}\n\n.qa-key-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--muted);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  letter-spacing: 0.02em;\n  line-height: 1.3;\n  text-transform: uppercase;\n}\n\n.qa-kbd {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 34px;\n  min-height: 22px;\n  padding: 2px 5px;\n  background: var(--card);\n  border: 2px solid var(--ink);\n  box-shadow: 2px 2px 0 var(--ink);\n  color: var(--ink);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  font-weight: 700;\n  line-height: 1;\n  text-align: center;\n  text-transform: uppercase;\n  white-space: nowrap;\n}\n\n.qa-empty {\n  padding: 38px 20px 40px;\n  color: var(--muted);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  letter-spacing: 0.04em;\n  line-height: 1.8;\n  text-align: center;\n  text-transform: uppercase;\n}\n\n.qa-empty strong {\n  display: block;\n  margin-bottom: 5px;\n  color: var(--ink);\n  font-family: \"M PLUS Rounded 1c\", sans-serif;\n  font-size: 14px;\n  letter-spacing: 0;\n  text-transform: none;\n}\n\n.qa-empty a {\n  display: inline-block;\n  margin-top: 7px;\n  border-bottom: 1px solid var(--ink);\n  color: var(--ink);\n  font-weight: 700;\n  text-decoration: none;\n}\n\n.qa-empty a:hover {\n  color: var(--accent);\n  border-color: var(--accent);\n}\n\n.filters-open {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 0 0 2px;\n  background: none;\n  border: 0;\n  border-bottom: 2px solid var(--ink);\n  border-radius: 0;\n  color: var(--ink);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 9px;\n  font-weight: 700;\n  letter-spacing: 0.02em;\n  line-height: 1.2;\n  text-transform: uppercase;\n  cursor: pointer;\n}\n\n.filters-open:hover,\n.filters-open:focus-visible {\n  background: var(--ink);\n  color: var(--card);\n  outline: 0;\n}\n\n.filters-count {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 14px;\n  height: 14px;\n  padding: 0 3px;\n  background: var(--accent);\n  border: 1px solid var(--ink);\n  color: var(--ink);\n  font-size: 7px;\n  line-height: 1;\n}\n\n.filters-count[hidden] {\n  display: none;\n}\n\n.filters-summary {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  flex-wrap: wrap;\n  margin: 0 0 18px;\n  padding: 8px 10px;\n  background: var(--card);\n  border: 2px solid var(--ink);\n  box-shadow: 3px 3px 0 var(--ink);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  letter-spacing: 0.02em;\n  line-height: 1;\n  text-transform: uppercase;\n}\n\n.filters-summary[hidden] {\n  display: none;\n}\n\n.filters-summary-label {\n  color: var(--muted);\n  font-weight: 700;\n}\n\n.filters-summary-chips {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n  flex-wrap: wrap;\n}\n\n.filters-summary-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 3px 5px;\n  background: rgba(34, 31, 26, 0.06);\n  border: 1px solid var(--ink);\n  color: var(--ink);\n  font: inherit;\n  font-size: 7px;\n  font-weight: 700;\n  line-height: 1;\n  text-transform: uppercase;\n  cursor: pointer;\n}\n\n.filters-summary-chip span {\n  color: var(--accent);\n  font-size: 9px;\n}\n\n.filters-summary-chip:hover {\n  background: var(--ink);\n  color: var(--card);\n}\n\n.filters-summary-count {\n  margin-left: auto;\n  color: var(--muted);\n  font-weight: 700;\n}\n\n.filters-summary-clear {\n  padding: 0;\n  background: none;\n  border: 0;\n  border-bottom: 1px solid var(--ink);\n  color: var(--ink);\n  font: inherit;\n  font-size: 7px;\n  font-weight: 700;\n  line-height: 1.2;\n  text-transform: uppercase;\n  cursor: pointer;\n}\n\n.filters-summary-clear:hover {\n  color: var(--accent);\n  border-color: var(--accent);\n}\n\n.qf-body {\n  min-height: 0;\n  padding: 16px 16px 8px;\n  overflow-y: auto;\n}\n\n.qf-intro {\n  padding-bottom: 13px;\n  border-bottom: 1px solid rgba(34, 31, 26, 0.14);\n  color: var(--muted);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  letter-spacing: 0.02em;\n  line-height: 1.5;\n}\n\n.qf-section {\n  margin-top: 15px;\n}\n\n.qf-label {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--muted);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  font-weight: 700;\n  letter-spacing: 0.08em;\n  line-height: 1;\n  text-transform: uppercase;\n}\n\n.qf-chips {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-top: 8px;\n}\n\n.qf-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  padding: 5px 8px;\n  background: var(--card);\n  border: 2px solid var(--ink);\n  border-radius: 2px;\n  box-shadow: 2px 2px 0 var(--ink);\n  color: var(--ink);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  font-weight: 700;\n  letter-spacing: 0.03em;\n  line-height: 1;\n  text-transform: uppercase;\n  cursor: pointer;\n}\n\n.qf-chip:hover {\n  background: rgba(34, 31, 26, 0.07);\n}\n\n.qf-chip-count {\n  color: var(--muted);\n  font-size: 7px;\n  font-weight: 700;\n  letter-spacing: 0;\n}\n\n.qf-chip.is-on {\n  background: var(--ink);\n  box-shadow: 2px 2px 0 var(--accent);\n  color: var(--paper);\n}\n\n.qf-chip.is-on .qf-chip-count {\n  color: rgba(241, 228, 200, 0.62);\n}\n\n.qf-chip:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n\n.qf-note {\n  margin-top: 17px;\n  padding-top: 12px;\n  border-top: 1px solid rgba(34, 31, 26, 0.14);\n  color: var(--dim);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 7.5px;\n  letter-spacing: 0.02em;\n  line-height: 1.5;\n}\n\n.qf-actions {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n  flex: 0 0 auto;\n  padding: 12px 16px;\n  background: var(--card);\n  border-top: 1px solid rgba(34, 31, 26, 0.18);\n}\n\n.qf-actions .qa-button:first-child {\n  margin-right: auto;\n}\n\n.qa-step[data-step=\"filters\"] {\n  flex: 1;\n  min-height: 0;\n}\n\n.shortcut-help {\n  position: static;\n  width: auto;\n  height: auto;\n  margin: 0 0 0 9px;\n  padding: 0;\n  background: none;\n  border: 0;\n  border-radius: 0;\n  color: var(--muted);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  font-weight: 700;\n  letter-spacing: 0.04em;\n  line-height: 1;\n  opacity: 0.5;\n  cursor: pointer;\n  transition: opacity 160ms ease, color 160ms ease;\n}\n\n.shortcut-help:hover,\n.shortcut-help:focus-visible {\n  color: var(--ink);\n  opacity: 1;\n}\n\n.qa-hints {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  flex: 0 0 auto;\n  padding: 9px 16px;\n  background: rgba(34, 31, 26, 0.04);\n  border-top: 1px solid rgba(34, 31, 26, 0.18);\n  color: var(--muted);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  letter-spacing: 0.04em;\n  line-height: 1;\n  text-transform: uppercase;\n}\n\n.qa-hints b {\n  color: var(--ink);\n  font-weight: 700;\n}\n\n.qa-hints-end {\n  margin-left: auto;\n}\n\n.qa-picked {\n  display: grid;\n  grid-template-columns: 64px minmax(0, 1fr);\n  align-items: center;\n  gap: 14px;\n  padding: 16px;\n  background: rgba(34, 31, 26, 0.035);\n  border-bottom: 1px solid rgba(34, 31, 26, 0.18);\n}\n\n.qa-picked img {\n  display: block;\n  width: 64px;\n  height: 88px;\n  background: #ddcfb3;\n  border: 2px solid var(--ink);\n  box-shadow: 3px 3px 0 var(--ink);\n  object-fit: cover;\n}\n\n.qa-picked-title {\n  font-family: \"M PLUS Rounded 1c\", sans-serif;\n  font-size: 18px;\n  font-weight: 800;\n  line-height: 1.25;\n}\n\n.qa-picked-meta {\n  margin-top: 5px;\n  color: var(--muted);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8.5px;\n  letter-spacing: 0.04em;\n  line-height: 1.4;\n  text-transform: uppercase;\n}\n\n.qa-owned-banner {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 10px 16px;\n  background: rgba(34, 31, 26, 0.04);\n  border-bottom: 1px solid rgba(34, 31, 26, 0.18);\n  box-shadow: inset 4px 0 0 var(--owned-color, var(--plan));\n}\n\n.qa-owned-banner[hidden] {\n  display: none;\n}\n\n.qa-owned-banner.watching {\n  --owned-color: var(--watch);\n}\n\n.qa-owned-banner.completed {\n  --owned-color: var(--done);\n}\n\n.qa-owned-banner.onhold {\n  --owned-color: var(--hold);\n}\n\n.qa-owned-banner.dropped {\n  --owned-color: var(--drop);\n}\n\n.qa-owned-banner.plantowatch {\n  --owned-color: var(--plan);\n}\n\n.qa-owned-check {\n  display: grid;\n  place-items: center;\n  width: 22px;\n  height: 22px;\n  flex: 0 0 auto;\n  background: var(--owned-color, var(--plan));\n  border: 2px solid var(--ink);\n  box-shadow: 2px 2px 0 var(--ink);\n  color: var(--ink);\n  font-family: \"M PLUS Rounded 1c\", sans-serif;\n  font-size: 12px;\n  font-weight: 800;\n  line-height: 1;\n}\n\n.qa-owned-copy {\n  display: block;\n  min-width: 0;\n}\n\n.qa-owned-copy b {\n  display: block;\n  font-family: \"M PLUS Rounded 1c\", sans-serif;\n  font-size: 12px;\n  font-weight: 800;\n  line-height: 1.2;\n}\n\n.qa-owned-copy span {\n  display: block;\n  margin-top: 2px;\n  color: var(--muted);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  letter-spacing: 0.04em;\n  line-height: 1.3;\n  text-transform: uppercase;\n}\n\n.qa-label {\n  padding: 14px 16px 8px;\n  color: var(--muted);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  font-weight: 700;\n  letter-spacing: 0.1em;\n  line-height: 1;\n  text-transform: uppercase;\n}\n\n.qa-statuses {\n  display: grid;\n  grid-template-columns: repeat(5, minmax(0, 1fr));\n  gap: 8px;\n  padding: 0 16px 14px;\n}\n\n.qa-status {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  min-height: 62px;\n  padding: 6px;\n  background: var(--card);\n  border: 2px solid var(--ink);\n  border-radius: 2px;\n  box-shadow: 2px 2px 0 var(--ink);\n  color: var(--ink);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8.5px;\n  font-weight: 700;\n  letter-spacing: 0.04em;\n  line-height: 1.15;\n  text-align: center;\n  text-transform: uppercase;\n  cursor: pointer;\n}\n\n.qa-status:hover {\n  background: var(--plan);\n  box-shadow: 2px 2px 0 var(--ink);\n}\n\n.qa-status.watching:hover {\n  background: var(--watch);\n}\n\n.qa-status.completed:hover {\n  background: var(--done);\n}\n\n.qa-status.onhold:hover {\n  background: var(--hold);\n}\n\n.qa-status.dropped:hover {\n  background: var(--drop);\n}\n\n.qa-status:focus-visible {\n  outline: 3px solid var(--accent);\n  outline-offset: 2px;\n}\n\n.qa-status.is-current {\n  background: var(--plan);\n}\n\n.qa-status.is-current.watching {\n  background: var(--watch);\n}\n\n.qa-status.is-current.completed {\n  background: var(--done);\n}\n\n.qa-status.is-current.onhold {\n  background: var(--hold);\n}\n\n.qa-status.is-current.dropped {\n  background: var(--drop);\n}\n\n.qa-current {\n  position: absolute;\n  top: 4px;\n  right: 4px;\n  padding: 1px 3px;\n  background: var(--ink);\n  color: var(--paper);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 5.5px;\n  font-weight: 700;\n  letter-spacing: 0.05em;\n  line-height: 1.2;\n  text-transform: uppercase;\n}\n\n.qa-key {\n  position: absolute;\n  top: 4px;\n  left: 5px;\n  color: rgba(34, 31, 26, 0.45);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 6px;\n  font-weight: 700;\n  letter-spacing: 0.04em;\n  line-height: 1;\n  text-transform: uppercase;\n}\n\n.qa-dot {\n  width: 9px;\n  height: 9px;\n  flex: 0 0 auto;\n  background: var(--plan);\n  border: 1px solid var(--ink);\n  border-radius: 50%;\n}\n\n.qa-status.watching .qa-dot {\n  background: var(--watch);\n}\n\n.qa-status.completed .qa-dot {\n  background: var(--done);\n}\n\n.qa-status.onhold .qa-dot {\n  background: var(--hold);\n}\n\n.qa-status.dropped .qa-dot {\n  background: var(--drop);\n}\n\n.qa-note {\n  padding: 0 16px 14px;\n  color: var(--dim);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  letter-spacing: 0.02em;\n  line-height: 1.5;\n}\n\n.qa-done {\n  padding: 28px 26px 24px;\n  text-align: center;\n}\n\n.qa-done-summary {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 16px;\n}\n\n.qa-done-thumb {\n  position: relative;\n  display: block;\n  flex: 0 0 auto;\n}\n\n.qa-done-thumb img {\n  display: block;\n  width: 64px;\n  height: 88px;\n  background: #ddcfb3;\n  border: 2px solid var(--ink);\n  box-shadow: 3px 3px 0 var(--ink);\n  object-fit: cover;\n}\n\n.qa-check {\n  position: absolute;\n  top: -9px;\n  right: -9px;\n  display: grid;\n  place-items: center;\n  width: 27px;\n  height: 27px;\n  background: var(--teal);\n  border: 2px solid var(--ink);\n  box-shadow: 2px 2px 0 var(--ink);\n  color: var(--card);\n  font-family: \"M PLUS Rounded 1c\", sans-serif;\n  font-size: 14px;\n  font-weight: 800;\n  line-height: 1;\n}\n\n.qa-done-copy {\n  display: block;\n  max-width: 430px;\n  text-align: left;\n}\n\n.qa-done-title {\n  display: block;\n  font-family: \"M PLUS Rounded 1c\", sans-serif;\n  font-size: 18px;\n  font-weight: 800;\n  line-height: 1.25;\n}\n\n.qa-done-sub {\n  display: block;\n  margin-top: 5px;\n  color: var(--muted);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 9px;\n  letter-spacing: 0.05em;\n  line-height: 1.5;\n  text-transform: uppercase;\n}\n\n.qa-done-actions {\n  display: flex;\n  justify-content: center;\n  gap: 9px;\n  margin-top: 20px;\n}\n\n.qa-button {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 34px;\n  padding: 0 14px;\n  background: var(--card);\n  border: 2px solid var(--ink);\n  border-radius: 2px;\n  box-shadow: 2px 2px 0 var(--ink);\n  color: var(--ink);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 9px;\n  font-weight: 700;\n  letter-spacing: 0.06em;\n  line-height: 1;\n  text-transform: uppercase;\n  cursor: pointer;\n}\n\n.qa-button.primary {\n  background: var(--accent);\n}\n\n.qa-button:hover,\n.qa-button:focus-visible {\n  background: var(--ink);\n  box-shadow: 2px 2px 0 var(--accent);\n  color: var(--paper);\n  outline: 0;\n}\n\n@media (max-width: 880px) {\n  .qa-toggle {\n    margin-left: auto;\n  }\n}\n\n@media (max-width: 620px) {\n  .qa-toggle-key,\n  .qa-action-key {\n    display: none;\n  }\n\n  .qa-action {\n    height: 28px;\n    padding: 0 7px;\n    font-size: 8px;\n  }\n\n  .qa-filter {\n    height: 28px;\n    margin-left: 8px;\n    padding: 0 7px;\n    font-size: 8px;\n  }\n\n  .qa-panel {\n    width: calc(100vw - 20px);\n    max-height: 88vh;\n    border-radius: 6px;\n    box-shadow: 5px 5px 0 var(--ink);\n  }\n\n  .qa-head {\n    height: 32px;\n    padding: 0 10px;\n  }\n\n  .qa-search {\n    gap: 8px;\n    padding: 11px 12px;\n  }\n\n  .qa-search-mark {\n    width: 24px;\n    height: 24px;\n    font-size: 13px;\n  }\n\n  .qa-search input {\n    font-size: 16px;\n  }\n\n  .qa-result {\n    grid-template-columns: 40px minmax(0, 1fr) auto 18px;\n    gap: 9px;\n    padding: 6px 12px;\n  }\n\n  .qa-result.is-owned {\n    grid-template-columns: 40px minmax(0, 1fr) auto;\n  }\n\n  .qa-result.is-owned .qa-result-score {\n    display: none;\n  }\n\n  .qa-owned-badge {\n    padding: 3px 5px;\n    font-size: 7px;\n  }\n\n  .qa-owned-badge-label {\n    font-size: 6px;\n  }\n\n  .qa-owned-badge-status {\n    font-size: 7px;\n  }\n\n  .qa-result img {\n    width: 40px;\n    height: 56px;\n  }\n\n  .qa-result-title {\n    font-size: 13px;\n  }\n\n  .qa-result-meta {\n    font-size: 7.5px;\n  }\n\n  .qa-result-score {\n    min-width: 38px;\n    padding: 2px 4px;\n    font-size: 8px;\n  }\n\n  .qa-result-plus {\n    width: 18px;\n    height: 18px;\n    font-size: 10px;\n  }\n\n  .qa-picked {\n    grid-template-columns: 52px minmax(0, 1fr);\n    gap: 11px;\n    padding: 12px;\n  }\n\n  .qa-picked img {\n    width: 52px;\n    height: 72px;\n  }\n\n  .qa-picked-title {\n    font-size: 16px;\n  }\n\n  .qa-picked-meta {\n    font-size: 8px;\n  }\n\n  .qa-owned-banner {\n    gap: 8px;\n    padding: 8px 12px;\n  }\n\n  .qa-owned-copy b {\n    font-size: 11px;\n  }\n\n  .qa-owned-copy span {\n    font-size: 7px;\n  }\n\n  .qa-label {\n    padding: 12px 12px 7px;\n  }\n\n  .qa-statuses {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 7px;\n    padding: 0 12px 12px;\n  }\n\n  .qa-status {\n    min-height: 48px;\n    flex-direction: row;\n    gap: 7px;\n    padding: 0 8px;\n    font-size: 8px;\n    text-align: left;\n  }\n\n  .qa-current {\n    display: none;\n  }\n\n  .qa-key {\n    display: none;\n  }\n\n  .qa-status:last-child {\n    grid-column: 1 / 3;\n  }\n\n  .qa-note {\n    padding: 0 12px 12px;\n    font-size: 7.5px;\n  }\n\n  .qa-hints {\n    gap: 10px;\n    padding: 8px 12px;\n    font-size: 7.5px;\n  }\n\n  .qa-section {\n    padding: 8px 12px 4px;\n  }\n\n  .qa-search-hint {\n    padding: 9px 12px 10px;\n    font-size: 7px;\n  }\n\n  .qa-help {\n    padding: 16px 12px 18px;\n  }\n\n  .qa-help-title {\n    font-size: 14px;\n  }\n\n  .qa-help-sub {\n    font-size: 7.5px;\n  }\n\n  .qa-keys {\n    gap: 8px 10px;\n    margin-top: 13px;\n  }\n\n  .qa-key-row {\n    gap: 6px;\n    font-size: 7px;\n  }\n\n  .qa-kbd {\n    min-width: 28px;\n    min-height: 20px;\n    padding: 2px 4px;\n    font-size: 7px;\n  }\n\n  .shortcut-help {\n    margin-left: 7px;\n    font-size: 7px;\n  }\n\n  .filters-open {\n    font-size: 8px;\n  }\n\n  .filters-summary {\n    margin: -10px 0 15px;\n    padding: 7px 8px;\n    font-size: 7px;\n  }\n\n  .qf-body {\n    padding: 13px 12px 7px;\n  }\n\n  .qf-chip {\n    padding: 4px 6px;\n    font-size: 7px;\n  }\n\n  .qf-actions {\n    padding: 10px 12px;\n  }\n\n  .qa-done {\n    padding: 22px 16px 18px;\n  }\n\n  .qa-done-summary {\n    gap: 13px;\n  }\n\n  .qa-done-thumb img {\n    width: 52px;\n    height: 72px;\n  }\n\n  .qa-check {\n    top: -7px;\n    right: -7px;\n    width: 23px;\n    height: 23px;\n    font-size: 12px;\n  }\n\n  .qa-done-title {\n    font-size: 16px;\n  }\n\n  .qa-done-sub {\n    font-size: 8px;\n  }\n\n  .qa-button {\n    min-height: 32px;\n    padding: 0 11px;\n    font-size: 8px;\n  }\n}\n\n\n@media (max-width: 400px) {\n  .qa-keys {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n\n\n.qf-checking {\n  padding: 7px 0 2px;\n  color: var(--muted);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 7.5px;\n  letter-spacing: 0.03em;\n  line-height: 1.4;\n  text-transform: uppercase;\n}\n\n.qa-error {\n  padding: 0 16px 10px;\n  color: var(--accent);\n  font-family: \"Space Mono\", Consolas, monospace;\n  font-size: 8px;\n  letter-spacing: 0.02em;\n  line-height: 1.5;\n}\n\n.qa-status[disabled] {\n  cursor: progress;\n  opacity: 0.55;\n}\n\n.list-item.adult-entry {\n  display: none !important;\n}\n\nbody.show-adult .list-item.adult-entry:not(.local-hidden) {\n  display: block !important;\n}\n\nbody:not(.show-adult) .list-item:has(a[href^=\"/anime/12957/\"]),\nbody:not(.show-adult) .list-item:has(a[href^=\"/anime/22429/\"]),\nbody:not(.show-adult) .list-item:has(a[href^=\"/anime/7411/\"]),\nbody:not(.show-adult) .list-item:has(a[href^=\"/anime/8918/\"]),\nbody:not(.show-adult) .list-item:has(a[href^=\"/anime/16642/\"]) {\n  display: none !important;\n}\n\nbody.show-adult .list-item:has(a[href^=\"/anime/12957/\"]),\nbody.show-adult .list-item:has(a[href^=\"/anime/22429/\"]),\nbody.show-adult .list-item:has(a[href^=\"/anime/7411/\"]),\nbody.show-adult .list-item:has(a[href^=\"/anime/8918/\"]),\nbody.show-adult .list-item:has(a[href^=\"/anime/16642/\"]) {\n  display: block !important;\n}\n\n.qa-filter:hover .qa-action-key,\n.qa-filter:focus-visible .qa-action-key {\n  background: var(--paper);\n  color: var(--ink);\n}\n\n.qa-panel.qa-panel-filters {\n  width: min(1100px, calc(100vw - 40px));\n  max-height: min(90vh, 940px);\n}\n\n.qa-panel-filters .qa-head {\n  height: 42px;\n  padding: 0 16px;\n}\n\n.qa-panel-filters .qa-head-title {\n  gap: 9px;\n  font-size: 10px;\n}\n\n.qa-panel-filters .qa-close {\n  width: 28px;\n  height: 28px;\n  font-size: 18px;\n}\n\n.qa-panel-filters .qf-body {\n  display: grid;\n  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);\n  grid-template-areas:\n    \"intro intro\"\n    \"genres themes\"\n    \"demographics themes\"\n    \"type themes\"\n    \"visibility themes\";\n  column-gap: 30px;\n  row-gap: 17px;\n  align-content: start;\n  flex: 1;\n  min-height: 0;\n  padding: 22px 24px 14px;\n  overflow-y: auto;\n}\n\n.qa-panel-filters .qf-intro {\n  grid-area: intro;\n  padding-bottom: 16px;\n  font-size: 9.5px;\n  line-height: 1.6;\n}\n\n.qa-panel-filters [data-filter-section=\"genres\"] {\n  grid-area: genres;\n}\n\n.qa-panel-filters [data-filter-section=\"themes\"] {\n  grid-area: themes;\n}\n\n.qa-panel-filters [data-filter-section=\"demographics\"] {\n  grid-area: demographics;\n}\n\n.qa-panel-filters [data-filter-section=\"type\"] {\n  grid-area: type;\n}\n\n.qa-panel-filters [data-filter-section=\"visibility\"] {\n  grid-area: visibility;\n}\n\n.qa-panel-filters .qf-section {\n  margin-top: 0;\n}\n\n.qa-panel-filters .qf-label {\n  font-size: 9px;\n  letter-spacing: 0.1em;\n}\n\n.qa-panel-filters .qf-chips {\n  gap: 8px;\n  margin-top: 9px;\n}\n\n.qa-panel-filters .qf-chip {\n  gap: 6px;\n  padding: 7px 10px;\n  font-size: 10px;\n  letter-spacing: 0.02em;\n}\n\n.qa-panel-filters .qf-chip-count {\n  font-size: 8px;\n}\n\n.qa-panel-filters .qf-checking {\n  font-size: 8.5px;\n}\n\n.qa-panel-filters .qf-note {\n  margin-top: 12px;\n  padding-top: 10px;\n  font-size: 8.5px;\n}\n\n.qa-panel-filters .qf-actions {\n  padding: 14px 24px;\n}\n\n.qa-panel-filters .qf-actions .qa-button {\n  min-height: 36px;\n  padding: 0 18px;\n  font-size: 9.5px;\n}\n\n@media (max-width: 820px) {\n  .qa-panel.qa-panel-filters {\n    width: calc(100vw - 24px);\n  }\n\n  .qa-panel-filters .qf-body {\n    grid-template-columns: minmax(0, 1fr);\n    grid-template-areas:\n      \"intro\"\n      \"genres\"\n      \"themes\"\n      \"demographics\"\n      \"type\"\n      \"visibility\";\n    padding: 18px 16px 10px;\n  }\n\n  .qa-panel-filters .qf-chip {\n    font-size: 9.5px;\n    padding: 6px 9px;\n  }\n}\n\n@media (max-width: 620px) {\n  .qa-panel.qa-panel-filters {\n    top: 8px;\n    right: 8px;\n    bottom: 8px;\n    left: 8px;\n    width: auto;\n    max-height: none;\n    border-radius: 6px;\n    box-shadow: 4px 4px 0 var(--ink);\n    transform: none;\n    animation: qa-fade 160ms ease both;\n  }\n\n  .qa-panel-filters .qa-head {\n    height: 38px;\n    padding: 0 12px;\n  }\n\n  .qa-panel-filters .qf-body {\n    row-gap: 15px;\n    padding: 15px 12px 10px;\n  }\n\n  .qa-panel-filters .qf-intro {\n    font-size: 8.5px;\n  }\n\n  .qa-panel-filters .qf-label {\n    font-size: 8.5px;\n  }\n\n  .qa-panel-filters .qf-chip {\n    font-size: 9.5px;\n    padding: 6px 8px;\n  }\n\n  .qa-panel-filters .qf-chip-count {\n    font-size: 7.5px;\n  }\n\n  .qa-panel-filters .qf-actions {\n    padding: 10px 12px;\n  }\n\n  .qa-panel-filters .qf-actions .qa-button {\n    min-height: 34px;\n    padding: 0 13px;\n    font-size: 8.5px;\n  }\n}\n\n.qa-panel-filters .qa-head {\n  height: 44px;\n}\n\n.qa-panel-filters .qa-head-title {\n  font-size: 10.5px;\n}\n\n.qa-panel-filters .qa-close {\n  width: 30px;\n  height: 30px;\n  font-size: 19px;\n}\n\n.qa-panel-filters .qf-intro {\n  font-size: 10px;\n}\n\n.qa-panel-filters .qf-label {\n  font-size: 10px;\n}\n\n.qa-panel-filters .qf-chip {\n  padding: 9px 13px;\n  gap: 7px;\n  font-size: 12px;\n}\n\n.qa-panel-filters .qf-chip-count {\n  font-size: 9px;\n}\n\n.qa-panel-filters .qf-checking {\n  font-size: 9px;\n}\n\n.qa-panel-filters .qf-note {\n  font-size: 9px;\n}\n\n.qa-panel-filters .qf-actions .qa-button {\n  min-height: 38px;\n  padding: 0 20px;\n  font-size: 10px;\n}\n\n@media (max-width: 820px) {\n  .qa-panel-filters .qf-chip {\n    font-size: 11px;\n    padding: 8px 11px;\n  }\n}\n\n@media (max-width: 620px) {\n  .qa-panel-filters .qa-head {\n    height: 40px;\n  }\n\n  .qa-panel-filters .qf-intro {\n    font-size: 9.5px;\n  }\n\n  .qa-panel-filters .qf-label {\n    font-size: 9.5px;\n  }\n\n  .qa-panel-filters .qf-chip {\n    font-size: 11px;\n    padding: 8px 10px;\n  }\n\n  .qa-panel-filters .qf-chip-count {\n    font-size: 8.5px;\n  }\n\n  .qa-panel-filters .qf-note {\n    font-size: 9px;\n  }\n\n  .qa-panel-filters .qf-actions .qa-button {\n    min-height: 36px;\n    font-size: 9.5px;\n  }\n}\n\n.qa-panel {\n  width: min(960px, calc(100vw - 40px));\n  max-height: min(88vh, 900px);\n}\n\n.qa-head {\n  height: 44px;\n  padding: 0 16px;\n}\n\n.qa-head-title {\n  gap: 9px;\n  font-size: 10.5px;\n}\n\n.qa-close {\n  width: 30px;\n  height: 30px;\n  font-size: 19px;\n}\n\n.qa-search {\n  gap: 12px;\n  padding: 16px 20px;\n}\n\n.qa-search-mark {\n  width: 32px;\n  height: 32px;\n  font-size: 17px;\n}\n\n.qa-search input {\n  font-size: 20px;\n}\n\n.qa-results {\n  max-height: 460px;\n  padding: 6px 0;\n}\n\n.qa-result {\n  grid-template-columns: 58px minmax(0, 1fr) auto 22px;\n  gap: 14px;\n  padding: 10px 20px;\n}\n\n.qa-result img {\n  width: 58px;\n  height: 80px;\n}\n\n.qa-result-title {\n  font-size: 16px;\n}\n\n.qa-result-meta {\n  margin-top: 4px;\n  font-size: 9px;\n}\n\n.qa-result-score {\n  min-width: 52px;\n  padding: 4px 7px;\n  font-size: 10px;\n}\n\n.qa-result-plus {\n  width: 22px;\n  height: 22px;\n  font-size: 12px;\n}\n\n.qa-owned-badge {\n  min-width: 72px;\n  padding: 5px 8px;\n  font-size: 8.5px;\n}\n\n.qa-section {\n  padding: 10px 20px 6px;\n  font-size: 9px;\n}\n\n.qa-search-hint {\n  padding: 11px 20px 12px;\n  font-size: 9px;\n}\n\n.qa-hints {\n  padding: 10px 20px;\n  font-size: 9px;\n}\n\n.qa-help {\n  padding: 24px 20px 26px;\n}\n\n.qa-help-title {\n  font-size: 17px;\n}\n\n.qa-help-sub {\n  margin-top: 6px;\n  font-size: 9px;\n}\n\n.qa-keys {\n  gap: 10px 18px;\n  margin-top: 18px;\n}\n\n.qa-key-row {\n  gap: 9px;\n  font-size: 9px;\n}\n\n.qa-kbd {\n  min-width: 38px;\n  min-height: 24px;\n  padding: 3px 6px;\n  font-size: 9px;\n}\n\n.qa-empty {\n  padding: 44px 24px 46px;\n  font-size: 9px;\n}\n\n.qa-empty strong {\n  font-size: 16px;\n}\n\n.qa-picked {\n  grid-template-columns: 80px minmax(0, 1fr);\n  gap: 16px;\n  padding: 20px;\n}\n\n.qa-picked img {\n  width: 80px;\n  height: 110px;\n}\n\n.qa-picked-title {\n  font-size: 20px;\n}\n\n.qa-picked-meta {\n  margin-top: 6px;\n  font-size: 10px;\n}\n\n.qa-label {\n  padding: 16px 20px 9px;\n  font-size: 9px;\n}\n\n.qa-statuses {\n  gap: 9px;\n  padding: 0 20px 16px;\n}\n\n.qa-status {\n  min-height: 72px;\n  gap: 7px;\n  font-size: 10px;\n}\n\n.qa-current {\n  top: 5px;\n  right: 5px;\n  font-size: 6.5px;\n}\n\n.qa-note {\n  padding: 0 20px 16px;\n  font-size: 9px;\n}\n\n.qa-owned-banner {\n  gap: 12px;\n  padding: 12px 20px;\n}\n\n.qa-owned-check {\n  width: 26px;\n  height: 26px;\n  font-size: 14px;\n}\n\n.qa-owned-copy b {\n  font-size: 14px;\n}\n\n.qa-owned-copy span {\n  font-size: 9px;\n}\n\n.qa-done {\n  padding: 34px 26px 26px;\n}\n\n.qa-check {\n  width: 50px;\n  height: 50px;\n  font-size: 26px;\n}\n\n.qa-done-title {\n  font-size: 20px;\n}\n\n.qa-done-sub {\n  margin-top: 6px;\n  font-size: 10px;\n}\n\n.qa-done-actions {\n  gap: 10px;\n  margin-top: 22px;\n}\n\n.qa-button {\n  min-height: 38px;\n  padding: 0 16px;\n  font-size: 10px;\n}\n\n@media (max-width: 620px) {\n  .qa-panel {\n    top: 8px;\n    right: 8px;\n    bottom: 8px;\n    left: 8px;\n    width: auto;\n    max-height: none;\n    border-radius: 6px;\n    box-shadow: 4px 4px 0 var(--ink);\n    transform: none;\n    animation: qa-fade 160ms ease both;\n  }\n\n  .qa-head {\n    height: 40px;\n    padding: 0 12px;\n  }\n\n  .qa-search {\n    gap: 9px;\n    padding: 13px 12px;\n  }\n\n  .qa-search-mark {\n    width: 28px;\n    height: 28px;\n    font-size: 15px;\n  }\n\n  .qa-search input {\n    font-size: 18px;\n  }\n\n  .qa-step[data-step=\"search\"] {\n    flex: 1;\n    min-height: 0;\n  }\n\n  .qa-results {\n    flex: 1;\n    max-height: none;\n  }\n\n  .qa-result {\n    grid-template-columns: 46px minmax(0, 1fr) auto 20px;\n    gap: 10px;\n    padding: 8px 12px;\n  }\n\n  .qa-result img {\n    width: 46px;\n    height: 64px;\n  }\n\n  .qa-result-title {\n    font-size: 14px;\n  }\n\n  .qa-result-meta {\n    font-size: 8.5px;\n  }\n\n  .qa-result-score {\n    min-width: 44px;\n    padding: 3px 5px;\n    font-size: 9px;\n  }\n\n  .qa-owned-badge {\n    min-width: 66px;\n    padding: 4px 6px;\n    font-size: 8px;\n  }\n\n  .qa-section {\n    padding: 9px 12px 5px;\n    font-size: 8.5px;\n  }\n\n  .qa-search-hint {\n    padding: 10px 12px 11px;\n    font-size: 8.5px;\n  }\n\n  .qa-hints {\n    padding: 9px 12px;\n    font-size: 8.5px;\n  }\n\n  .qa-help {\n    padding: 20px 12px 22px;\n  }\n\n  .qa-help-title {\n    font-size: 16px;\n  }\n\n  .qa-keys {\n    gap: 9px 12px;\n    margin-top: 15px;\n  }\n\n  .qa-key-row {\n    gap: 7px;\n    font-size: 8.5px;\n  }\n\n  .qa-kbd {\n    min-width: 32px;\n    min-height: 22px;\n    font-size: 8.5px;\n  }\n\n  .qa-picked {\n    grid-template-columns: 64px minmax(0, 1fr);\n    gap: 12px;\n    padding: 14px 12px;\n  }\n\n  .qa-picked img {\n    width: 64px;\n    height: 88px;\n  }\n\n  .qa-picked-title {\n    font-size: 18px;\n  }\n\n  .qa-picked-meta {\n    font-size: 9px;\n  }\n\n  .qa-label {\n    padding: 13px 12px 7px;\n  }\n\n  .qa-statuses {\n    gap: 7px;\n    padding: 0 12px 12px;\n  }\n\n  .qa-status {\n    min-height: 60px;\n    font-size: 9px;\n  }\n\n  .qa-note {\n    padding: 0 12px 12px;\n    font-size: 8.5px;\n  }\n\n  .qa-owned-banner {\n    gap: 9px;\n    padding: 10px 12px;\n  }\n\n  .qa-owned-copy b {\n    font-size: 12px;\n  }\n\n  .qa-owned-copy span {\n    font-size: 8.5px;\n  }\n\n  .qa-done {\n    padding: 26px 16px 20px;\n  }\n\n  .qa-check {\n    width: 44px;\n    height: 44px;\n    font-size: 22px;\n  }\n\n  .qa-done-title {\n    font-size: 18px;\n  }\n\n  .qa-done-sub {\n    font-size: 9px;\n  }\n\n  .qa-button {\n    min-height: 36px;\n    padding: 0 12px;\n    font-size: 9.5px;\n  }\n}\n";
+  const body = document.body;
+  if (body.dataset.owner !== '1' || body.dataset.work !== 'anime') return;
+  if (getComputedStyle(document.documentElement).getPropertyValue('--paper').trim() !== '#f1e4c8') return;
+
+  if (OWNER_CSS) {
+    const style = document.createElement('style');
+    style.id = 'puni-clean-owner-style';
+    style.textContent = OWNER_CSS;
+    document.head.append(style);
+  }
+
+  const owner = body.dataset.ownerName || location.pathname.split('/').filter(Boolean)[1] || '';
+  const user = encodeURIComponent(owner);
+
+  const statuses = [
+    { key: 'watching', label: 'Watching', hint: 'W', code: 1 },
+    { key: 'completed', label: 'Completed', hint: 'C', code: 2 },
+    { key: 'onhold', label: 'On hold', hint: 'H', code: 3 },
+    { key: 'dropped', label: 'Dropped', hint: 'D', code: 4 },
+    { key: 'plantowatch', label: 'Planned', hint: 'P', code: 6 }
+  ];
+  const statusLabels = Object.fromEntries(statuses.map((status) => [status.key, status.label]));
+  const statusByNumber = { 1: 'watching', 2: 'completed', 3: 'onhold', 4: 'dropped', 6: 'plantowatch' };
+  const statusCode = Object.fromEntries(statuses.map((status) => [status.key, status.code]));
+
+  const GENRES = {
+    Genres: [[1, 'Action'], [2, 'Adventure'], [5, 'Avant Garde'], [46, 'Award Winning'], [28, 'Boys Love'], [4, 'Comedy'], [8, 'Drama'], [10, 'Fantasy'], [26, 'Girls Love'], [47, 'Gourmet'], [14, 'Horror'], [7, 'Mystery'], [22, 'Romance'], [24, 'Sci-Fi'], [36, 'Slice of Life'], [30, 'Sports'], [37, 'Supernatural'], [41, 'Suspense']],
+    Themes: [[50, 'Adult Cast'], [51, 'Anthropomorphic'], [52, 'CGDCT'], [53, 'Childcare'], [54, 'Combat Sports'], [81, 'Crossdressing'], [55, 'Delinquents'], [39, 'Detective'], [56, 'Educational'], [57, 'Gag Humor'], [58, 'Gore'], [35, 'Harem'], [59, 'High Stakes Game'], [13, 'Historical'], [60, 'Idols (Female)'], [61, 'Idols (Male)'], [62, 'Isekai'], [63, 'Iyashikei'], [64, 'Love Polygon'], [74, 'Love Status Quo'], [65, 'Magical Sex Shift'], [66, 'Mahou Shoujo'], [17, 'Martial Arts'], [18, 'Mecha'], [67, 'Medical'], [38, 'Military'], [19, 'Music'], [6, 'Mythology'], [68, 'Organized Crime'], [69, 'Otaku Culture'], [20, 'Parody'], [70, 'Performing Arts'], [71, 'Pets'], [40, 'Psychological'], [3, 'Racing'], [72, 'Reincarnation'], [73, 'Reverse Harem'], [21, 'Samurai'], [23, 'School'], [75, 'Showbiz'], [29, 'Space'], [11, 'Strategy Game'], [31, 'Super Power'], [76, 'Survival'], [77, 'Team Sports'], [78, 'Time Travel'], [82, 'Urban Fantasy'], [32, 'Vampire'], [79, 'Video Game'], [83, 'Villainess'], [80, 'Visual Arts'], [48, 'Workplace']],
+    Demographics: [[43, 'Josei'], [15, 'Kids'], [42, 'Seinen'], [25, 'Shoujo'], [27, 'Shounen']]
+  };
+  const TYPE_IDS = { TV: 1, OVA: 2, Movie: 3, Special: 4, ONA: 5, Music: 6 };
+  const TYPE_ORDER = ['TV', 'Movie', 'OVA', 'ONA', 'Special'];
+
+  const nameById = new Map();
+  [...GENRES.Genres, ...GENRES.Demographics, ...GENRES.Themes].forEach(([id, name]) => nameById.set(Number(id), name));
+  const themeIds = new Set(GENRES.Themes.map(([id]) => Number(id)));
+  const HENTAI_GENRE = 12;
+
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+  const typeLabel = (type) => {
+    const map = { TV: 'TV', TV_SHORT: 'TV Short', MOVIE: 'Movie', SPECIAL: 'Special', OVA: 'OVA', ONA: 'ONA', MUSIC: 'Music' };
+    return map[type] || type || 'Anime';
+  };
+  const scoreText = (score) => (typeof score === 'number' ? score.toFixed(2) : score || 'N/A');
+  const parseYear = (value) => {
+    const match = String(value || '').match(/\d{2}-\d{2}-(\d{2,4})$/);
+    if (!match) return null;
+    let year = Number(match[1]);
+    if (match[1].length === 2) year += year < 30 ? 2000 : 1900;
+    return year || null;
+  };
+
+  const library = new Map();
+  let libraryReady = false;
+  let libraryPromise = null;
+  let librarySize = 0;
+
+  const parseItems = (items) => {
+    for (const item of items) {
+      const id = Number(item.anime_id);
+      const key = statusByNumber[item.status];
+      if (!id || !key) continue;
+      const genreIds = [...(item.genres || []), ...(item.demographics || [])]
+        .map((genre) => Number(genre.id))
+        .filter(Boolean);
+      library.set(id, {
+        status: key,
+        watched: Number(item.num_watched_episodes) || 0,
+        total: Number(item.anime_num_episodes) || 0,
+        title: item.title_localized || item.anime_title || '',
+        image: item.anime_image_path || '',
+        type: item.anime_media_type_string || '',
+        score: typeof item.anime_score_val === 'number' ? item.anime_score_val : null,
+        myScore: Number(item.score) || 0,
+        year: parseYear(item.anime_start_date_string),
+        genres: genreIds,
+        tags: String(item.tags || '').split(',').map((tag) => tag.trim()).filter(Boolean)
+      });
+    }
+    librarySize = library.size;
+  };
+
+  const loadLibrary = () => {
+    if (libraryPromise) return libraryPromise;
+    libraryPromise = (async () => {
+      const params = new URLSearchParams(location.search);
+      const isAll = !params.get('status') || params.get('status') === '7';
+      let offset = 0;
+      if (isAll) {
+        let initial = [];
+        try {
+          initial = JSON.parse(document.querySelector('.list-table')?.dataset.items || '[]');
+        } catch {
+          initial = [];
+        }
+        parseItems(initial);
+        offset = initial.length;
+      }
+      for (let page = 0; page < 40; page += 1) {
+        let data = null;
+        try {
+          const response = await fetch(`/animelist/${user}/load.json?offset=${offset}&status=7&with_broadcasts=1`, { credentials: 'same-origin' });
+          if (!response.ok) break;
+          data = await response.json();
+        } catch {
+          break;
+        }
+        const items = Array.isArray(data?.items) ? data.items : [];
+        if (!items.length) break;
+        parseItems(items);
+        offset += items.length;
+        if (items.length < 300) break;
+      }
+      libraryReady = true;
+      updateLibraryViews();
+    })();
+    return libraryPromise;
+  };
+
+  const toolbar = document.querySelector('.status-menu');
+  if (!toolbar) return;
+
+  const filterButton = document.createElement('button');
+  filterButton.type = 'button';
+  filterButton.className = 'qa-filter';
+  filterButton.innerHTML = '<span class="qa-action-key">f</span>Filters<span class="filters-count" id="filters-count" hidden></span>';
+  const filterButtonCount = filterButton.querySelector('#filters-count');
+
+  const searchButton = document.createElement('button');
+  searchButton.type = 'button';
+  searchButton.className = 'qa-action palette';
+  searchButton.innerHTML = '<span class="qa-action-key">/</span><span>Search / add</span>';
+
+  const actionGroup = document.createElement('div');
+  actionGroup.className = 'qa-actions';
+  actionGroup.append(searchButton);
+
+  const searchContainer = toolbar.querySelector('.search-container');
+  const statusButtons = [...toolbar.querySelectorAll('.status-button')];
+  const lastStatusButton = statusButtons[statusButtons.length - 1];
+  if (lastStatusButton) lastStatusButton.after(filterButton);
+  else toolbar.prepend(filterButton);
+  if (searchContainer) searchContainer.after(actionGroup);
+  else toolbar.append(actionGroup);
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'qa-backdrop';
+  backdrop.hidden = true;
+
+  const panel = document.createElement('div');
+  panel.id = 'quick-add-panel';
+  panel.className = 'qa-panel';
+  panel.hidden = true;
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-modal', 'true');
+  panel.setAttribute('aria-label', 'Search anime');
+  panel.innerHTML = `
+    <div class="qa-head">
+      <span class="qa-head-title" id="qa-title">Search</span>
+      <span class="qa-head-right">
+        <button type="button" class="qa-close" aria-label="Close panel">&times;</button>
+      </span>
+    </div>
+    <div class="qa-step" data-step="search">
+      <div class="qa-search">
+        <span class="qa-search-mark">+</span>
+        <input type="text" id="qa-input" placeholder="Search your list or MAL&hellip;" autocomplete="off" spellcheck="false" aria-label="Search your list or MyAnimeList">
+      </div>
+      <div class="qa-results" id="qa-results" role="listbox" aria-label="Search results"></div>
+      <div class="qa-hints"><span>Type to search</span><span class="qa-hints-end"><b>Esc</b> Close</span></div>
+    </div>
+    <div class="qa-step" data-step="confirm" hidden>
+      <div class="qa-picked">
+        <img id="qa-picked-img" alt="">
+        <div>
+          <div class="qa-picked-title" id="qa-picked-title"></div>
+          <div class="qa-picked-meta" id="qa-picked-meta"></div>
+        </div>
+      </div>
+      <div class="qa-owned-banner" id="qa-owned-banner" hidden>
+        <span class="qa-owned-check">&#10003;</span>
+        <span class="qa-owned-copy">
+          <b id="qa-owned-status"></b>
+          <span id="qa-owned-detail"></span>
+        </span>
+      </div>
+      <div class="qa-label" id="qa-label">Add as</div>
+      <div class="qa-statuses" id="qa-statuses"></div>
+      <div class="qa-error" id="qa-error" hidden></div>
+      <div class="qa-note" id="qa-note"></div>
+      <div class="qa-hints"><span class="qa-back">Back</span><span class="qa-hints-end"><b>Esc</b> Close</span></div>
+    </div>
+    <div class="qa-step" data-step="done" hidden>
+      <div class="qa-done">
+        <div class="qa-done-summary">
+          <span class="qa-done-thumb">
+            <img id="qa-done-img" alt="">
+            <span class="qa-check">&#10003;</span>
+          </span>
+          <span class="qa-done-copy">
+            <span class="qa-done-title" id="qa-done-title"></span>
+            <span class="qa-done-sub" id="qa-done-sub"></span>
+          </span>
+        </div>
+        <div class="qa-done-actions">
+          <button type="button" class="qa-button primary" id="qa-again">Add another</button>
+          <button type="button" class="qa-button" id="qa-refresh">Refresh list</button>
+        </div>
+      </div>
+    </div>
+    <div class="qa-step" data-step="filters" hidden>
+      <div class="qf-body">
+        <div class="qf-intro">Only filters present in your collection are shown. Genres and themes match any selected; type is one choice.</div>
+        <div class="qf-section" data-filter-section="genres">
+          <div class="qf-label">Genres</div>
+          <div class="qf-chips" id="qf-genres"></div>
+        </div>
+        <div class="qf-section" data-filter-section="themes">
+          <div class="qf-label">Themes</div>
+          <div class="qf-chips" id="qf-themes"></div>
+          <div class="qf-checking" id="qf-checking">Checking your themes&hellip;</div>
+        </div>
+        <div class="qf-section" data-filter-section="demographics">
+          <div class="qf-label">Demographics</div>
+          <div class="qf-chips" id="qf-demographics"></div>
+        </div>
+        <div class="qf-section" data-filter-section="type">
+          <div class="qf-label">Type</div>
+          <div class="qf-chips" id="qf-types"></div>
+        </div>
+        <div class="qf-section" data-filter-section="visibility">
+          <div class="qf-label">Visibility</div>
+          <div class="qf-chips" id="qf-visibility"></div>
+          <div class="qf-note">Adult entries are hidden by default. Include them only when you want to see them.</div>
+        </div>
+      </div>
+      <div class="qf-actions">
+        <button type="button" class="qa-button" id="qf-clear">Clear all</button>
+        <button type="button" class="qa-button primary" id="qf-apply">Apply filters</button>
+      </div>
+    </div>`;
+
+  document.body.append(backdrop, panel);
+
+  const titleEl = panel.querySelector('#qa-title');
+  const input = panel.querySelector('#qa-input');
+  const results = panel.querySelector('#qa-results');
+  const statusWrap = panel.querySelector('#qa-statuses');
+  const note = panel.querySelector('#qa-note');
+  const errorEl = panel.querySelector('#qa-error');
+  const label = panel.querySelector('#qa-label');
+  const banner = panel.querySelector('#qa-owned-banner');
+  const bannerDetail = panel.querySelector('#qa-owned-detail');
+  const steps = [...panel.querySelectorAll('.qa-step')];
+  const qfGenreWrap = panel.querySelector('#qf-genres');
+  const qfThemeWrap = panel.querySelector('#qf-themes');
+  const qfDemoWrap = panel.querySelector('#qf-demographics');
+  const qfTypeWrap = panel.querySelector('#qf-types');
+  const qfVisibilityWrap = panel.querySelector('#qf-visibility');
+  const qfChecking = panel.querySelector('#qf-checking');
+  const qfApply = panel.querySelector('#qf-apply');
+  const qfClear = panel.querySelector('#qf-clear');
+
+  let picked = null;
+  let currentRows = [];
+  let lastTrigger = searchButton;
+  let remoteRows = [];
+  let remoteTimer = 0;
+  let remoteAbort = null;
+  let remoteSeq = 0;
+  let busy = false;
+  let confirmToken = 0;
+
+  const episodeCache = new Map();
+  const themeCacheKey = () => `puni-themes:${owner}:${library.size}`;
+  let themeMatches = null;
+  let themeCheckPromise = null;
+
+  const filterParams = new URLSearchParams(location.search);
+  const filterState = {
+    genres: new Set(),
+    themes: new Set(),
+    type: '',
+    adult: filterParams.get('adult') === '1'
+  };
+  filterParams.getAll('genre').map(Number).filter(Boolean).forEach((id) => {
+    if (themeIds.has(id)) filterState.themes.add(id);
+    else filterState.genres.add(id);
+  });
+  const typeParam = Number(filterParams.get('type'));
+  filterState.type = Object.keys(TYPE_IDS).find((name) => TYPE_IDS[name] === typeParam) || '';
+
+  let filterSummary = null;
+  let filterSummaryChips = null;
+  let filterSummaryCount = null;
+
+  const showStep = (name) => {
+    steps.forEach((step) => { step.hidden = step.dataset.step !== name; });
+    if (name === 'search') window.setTimeout(() => input.focus(), 0);
+    if (name === 'filters') window.setTimeout(() => {
+      const target = panel.querySelector('.qf-chip.is-on') || panel.querySelector('.qf-chip');
+      if (target) target.focus();
+    }, 0);
+  };
+
+  const openShell = (trigger) => {
+    lastTrigger = trigger;
+    backdrop.hidden = false;
+    panel.hidden = false;
+    document.documentElement.classList.add('qa-locked');
+  };
+
+  const setSearchMode = () => {
+    panel.classList.remove('qa-panel-filters');
+    titleEl.textContent = 'Search & add';
+    panel.setAttribute('aria-label', 'Search and add anime');
+    input.placeholder = 'Search your list or MAL…';
+  };
+
+  const openSearch = (q = '') => {
+    openShell(searchButton);
+    setSearchMode();
+    input.value = q;
+    render(q);
+    showStep('search');
+    window.setTimeout(() => {
+      input.focus();
+      if (q) input.select();
+    }, 0);
+    loadLibrary();
+  };
+
+  const close = () => {
+    backdrop.hidden = true;
+    panel.hidden = true;
+    document.documentElement.classList.remove('qa-locked');
+    remoteAbort?.abort();
+    if (lastTrigger) lastTrigger.focus();
+  };
+
+  const localAnime = (id, entry) => ({
+    id,
+    name: entry.title,
+    img: entry.image,
+    type: entry.type,
+    year: entry.year,
+    eps: entry.total,
+    score: entry.score
+  });
+
+  const localResult = (id, entry) => ({ kind: 'local', anime: localAnime(id, entry), owned: entry });
+
+  const matchTokens = (haystack, tokens) => tokens.every((token) => haystack.includes(token));
+  const sortByPrefix = (needle) => (a, b) => {
+    const aStart = a.haystack.startsWith(needle) ? 1 : 0;
+    const bStart = b.haystack.startsWith(needle) ? 1 : 0;
+    return bStart - aStart;
+  };
+
+  const searchLocal = (q) => {
+    const needle = q.trim().toLowerCase();
+    if (!needle) return [];
+    const tokens = needle.split(/\s+/).filter(Boolean);
+    return [...library.entries()]
+      .map(([id, entry]) => ({ id, entry, haystack: entry.title.toLowerCase() }))
+      .filter(({ haystack }) => matchTokens(haystack, tokens))
+      .sort(sortByPrefix(needle))
+      .slice(0, 4)
+      .map(({ id, entry }) => localResult(id, entry));
+  };
+
+  const searchRemote = (q) => {
+    const query = q.trim();
+    remoteRows = [];
+    if (query.length < 3) {
+      remoteSeq += 1;
+      remoteAbort?.abort();
+      return;
+    }
+    const seq = ++remoteSeq;
+    clearTimeout(remoteTimer);
+    remoteAbort?.abort();
+    remoteTimer = window.setTimeout(async () => {
+      const controller = new AbortController();
+      remoteAbort = controller;
+      try {
+        const response = await fetch(`/search/prefix.json?type=anime&keyword=${encodeURIComponent(query)}&v=1`, {
+          credentials: 'same-origin',
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error('search failed');
+        const data = await response.json();
+        if (seq !== remoteSeq) return;
+        const items = (data.categories || []).find((category) => category.type === 'anime')?.items || [];
+        remoteRows = items.map((item) => ({
+          id: Number(item.id),
+          name: item.name || '',
+          img: item.image_url || '',
+          type: item.payload?.media_type || '',
+          year: item.payload?.start_year || 0,
+          score: item.payload?.score || 'N/A',
+          eps: 0
+        })).filter((anime) => anime.id);
+        renderResults(query);
+      } catch (error) {
+        if (error.name !== 'AbortError' && seq === remoteSeq) {
+          remoteRows = [];
+          renderResults(query);
+        }
+      }
+    }, 280);
+  };
+
+  const helpMarkup = () => {
+    const key = (label) => `<kbd class="qa-kbd">${esc(label)}</kbd>`;
+    const count = libraryReady ? `${library.size} titles in your library.` : 'Loading your library…';
+    return `
+      <div class="qa-help">
+        <div class="qa-help-title">Search your list or add something new</div>
+        <div class="qa-help-sub">${count} Type a title to search both.</div>
+        <div class="qa-keys">
+          <div class="qa-key-row">${key('/')}<span>Search &amp; add</span></div>
+          <div class="qa-key-row">${key('f')}<span>Filters</span></div>
+          <div class="qa-key-row">${key('a')}<span>All anime</span></div>
+          <div class="qa-key-row">${key('w')}<span>Watching</span></div>
+          <div class="qa-key-row">${key('c')}<span>Completed</span></div>
+          <div class="qa-key-row">${key('h')}<span>On hold</span></div>
+          <div class="qa-key-row">${key('d')}<span>Dropped</span></div>
+          <div class="qa-key-row">${key('p')}<span>Planned</span></div>
+          <div class="qa-key-row">${key('?')}<span>Shortcuts</span></div>
+          <div class="qa-key-row">${key('esc')}<span>Close</span></div>
+        </div>
+      </div>`;
+  };
+
+  const rowMarkup = (item, index) => {
+    const anime = item.anime;
+    const owned = item.owned || library.get(anime.id) || null;
+    const meta = owned
+      ? `${typeLabel(anime.type)}${anime.year ? ' &middot; ' + esc(anime.year) : ''} &middot; ${owned.total ? `${owned.watched} / ${owned.total} episodes` : `${owned.watched} episodes`}`
+      : `${typeLabel(anime.type)} &middot; ${anime.year || 'TBA'} &middot; MAL result`;
+    const action = owned
+      ? `<span class="qa-owned-badge ${owned.status}"><span class="qa-dot"></span>${statusLabels[owned.status]}</span>`
+      : '<span class="qa-result-plus">+</span>';
+    const aria = owned
+      ? `${anime.name}, in your library, ${statusLabels[owned.status]}, ${owned.watched} of ${owned.total} episodes`
+      : anime.name;
+    return `
+      <button type="button" class="qa-result${owned ? ' is-owned ' + owned.status : ''}" role="option" aria-selected="false" aria-label="${esc(aria)}" data-index="${index}">
+        <img src="${esc(anime.img)}" alt="" loading="lazy">
+        <span>
+          <span class="qa-result-title">${esc(anime.name)}</span>
+          <span class="qa-result-meta">${meta}</span>
+        </span>
+        <span class="qa-result-score">${esc(scoreText(anime.score))}</span>
+        ${action}
+      </button>`;
+  };
+
+  const renderResults = (q) => {
+    const query = q.trim();
+    if (!query) {
+      currentRows = [];
+      results.innerHTML = helpMarkup();
+      return;
+    }
+    const local = searchLocal(query);
+    const localIds = new Set(local.map((row) => row.anime.id));
+    const remote = remoteRows.map((anime) => ({ kind: 'remote', anime, owned: library.get(anime.id) || null }));
+    remote.forEach((row) => {
+      if (row.owned && !localIds.has(row.anime.id)) {
+        local.push(localResult(row.anime.id, row.owned));
+        localIds.add(row.anime.id);
+      }
+    });
+    const remoteNew = remote.filter((row) => !row.owned);
+    currentRows = [...local, ...remoteNew];
+
+    if (!currentRows.length) {
+      const fallback = query.length >= 3
+        ? `<a href="https://myanimelist.net/anime.php?q=${encodeURIComponent(query)}" target="_blank" rel="noopener">Search all of MAL</a>`
+        : '';
+      results.innerHTML = query.length < 3
+        ? '<div class="qa-empty"><strong>No matches in your library</strong>Keep typing to search all of MyAnimeList.</div>'
+        : `<div class="qa-empty"><strong>No matches</strong>Nothing in your library or the MAL search.${fallback}</div>`;
+      return;
+    }
+
+    let html = '';
+    if (local.length) {
+      html += '<div class="qa-section">In your library</div>';
+      html += local.map((item, index) => rowMarkup(item, index)).join('');
+    }
+    if (query.length < 3) {
+      html += '<div class="qa-search-hint">Keep typing to search all of MyAnimeList</div>';
+    } else if (remoteNew.length) {
+      html += '<div class="qa-section">Add from MAL</div>';
+      html += remoteNew.map((item, index) => rowMarkup(item, local.length + index)).join('');
+    }
+    results.innerHTML = html;
+    results.querySelectorAll('.qa-result').forEach((row) => {
+      row.setAttribute('aria-selected', 'false');
+      row.addEventListener('click', () => pick(currentRows[Number(row.dataset.index)]));
+    });
+  };
+
+  const render = (q) => {
+    remoteRows = [];
+    renderResults(q);
+    searchRemote(q);
+  };
+
+  const renderStatuses = (currentKey) => {
+    statusWrap.innerHTML = statuses.map((status) => {
+      const current = status.key === currentKey;
+      return `
+        <button type="button" class="qa-status ${status.key}${current ? ' is-current' : ''}" data-status="${status.key}" aria-pressed="${current}">
+          <span class="qa-dot"></span>${status.label}
+          ${current ? '<span class="qa-current">Current</span>' : ''}
+        </button>`;
+    }).join('');
+    statusWrap.querySelectorAll('.qa-status').forEach((button) => {
+      button.addEventListener('click', () => updateStatus(button.dataset.status));
+    });
+  };
+
+  const fetchTotal = async (id) => {
+    if (episodeCache.has(id)) return episodeCache.get(id);
+    try {
+      const response = await fetch(`/ownlist/anime/add?selected_series_id=${id}&hideLayout`, { credentials: 'same-origin' });
+      const text = await response.text();
+      const doc = new DOMParser().parseFromString(text, 'text/html');
+      const value = doc.querySelector('#anime_num_episodes')?.getAttribute('value') || doc.querySelector('#totalEpisodes')?.textContent || '';
+      const total = Number(String(value).replace(/\D/g, '')) || 0;
+      episodeCache.set(id, total);
+      return total;
+    } catch {
+      episodeCache.set(id, 0);
+      return 0;
+    }
+  };
+
+  const pick = (item) => {
+    if (!item || busy) return;
+    const anime = item.anime;
+    const owned = item.owned || library.get(anime.id) || null;
+    picked = { ...anime, owned, total: owned?.total || anime.eps || 0 };
+    panel.querySelector('#qa-picked-img').src = anime.img;
+    panel.querySelector('#qa-picked-title').textContent = anime.name;
+    const bits = [typeLabel(anime.type)];
+    if (anime.year) bits.push(String(anime.year));
+    bits.push(owned ? (owned.total ? `${owned.watched} / ${owned.total} episodes` : `${owned.watched} episodes`) : (picked.total ? `${picked.total} episodes` : 'Episodes unknown'));
+    bits.push(`Score ${scoreText(anime.score)}`);
+    panel.querySelector('#qa-picked-meta').textContent = bits.join(' · ');
+    banner.hidden = !owned;
+    banner.className = `qa-owned-banner${owned ? ' ' + owned.status : ''}`;
+    if (owned) {
+      panel.querySelector('#qa-owned-status').textContent = statusLabels[owned.status];
+      bannerDetail.textContent = owned.total ? `${owned.watched} / ${owned.total} episodes` : `${owned.watched} episodes`;
+      label.textContent = 'Update status';
+      note.textContent = 'Pick another status to update this entry.';
+    } else {
+      label.textContent = 'Add as';
+      note.textContent = picked.total ? `Completed will mark all ${picked.total} episodes watched.` : 'Completed will mark the title finished.';
+    }
+    errorEl.hidden = true;
+    errorEl.textContent = '';
+    renderStatuses(owned?.status);
+    showStep('confirm');
+    const target = owned
+      ? statusWrap.querySelector('.qa-status.is-current')
+      : statusWrap.querySelector('.qa-status');
+    if (target) target.focus();
+
+    if (!owned && !picked.total) {
+      fetchTotal(anime.id).then((total) => {
+        if (!picked || picked.id !== anime.id) return;
+        picked.total = total;
+        if (total) {
+          note.textContent = `Completed will mark all ${total} episodes watched.`;
+          const bitsNow = [typeLabel(anime.type)];
+          if (anime.year) bitsNow.push(String(anime.year));
+          bitsNow.push(`${total} episodes`, `Score ${scoreText(anime.score)}`);
+          panel.querySelector('#qa-picked-meta').textContent = bitsNow.join(' · ');
+        }
+      });
+    }
+  };
+
+  const showDone = (sub) => {
+    panel.querySelector('#qa-done-img').src = picked ? picked.img : '';
+    panel.querySelector('#qa-done-title').textContent = picked ? picked.name : '';
+    panel.querySelector('#qa-done-sub').textContent = sub;
+    showStep('done');
+    panel.querySelector('#qa-again').focus();
+  };
+
+  const setBusy = (value) => {
+    busy = value;
+    statusWrap.querySelectorAll('.qa-status').forEach((button) => { button.disabled = value; });
+  };
+
+  const updateStatus = async (key) => {
+    if (!picked || busy) return;
+    const status = statuses.find((item) => item.key === key) || statuses[4];
+    const owned = picked.owned;
+    const was = owned?.status;
+    if (owned && key === was) {
+      showDone(`No change · ${status.label}`);
+      return;
+    }
+    if (!owned && key === 'completed' && !picked.total) {
+      picked.total = await fetchTotal(picked.id);
+    }
+    const csrf = document.querySelector('meta[name="csrf_token"]')?.getAttribute('content');
+    if (!csrf) {
+      errorEl.textContent = 'Session token missing. Reload the page and try again.';
+      errorEl.hidden = false;
+      return;
+    }
+    const total = owned ? owned.total : picked.total || 0;
+    const payload = {
+      anime_id: Number(picked.id),
+      status: statusCode[key],
+      score: owned ? Number(owned.myScore) || 0 : 0,
+      num_watched_episodes: key === 'completed' ? total : (owned ? owned.watched : 0),
+      csrf_token: csrf
+    };
+    setBusy(true);
+    errorEl.hidden = true;
+    errorEl.textContent = '';
+    const token = ++confirmToken;
+    try {
+      const response = await fetch(owned ? '/ownlist/anime/edit.json' : '/ownlist/anime/add.json', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) {
+        let message = `Request failed (${response.status})`;
+        try {
+          const data = await response.json();
+          message = data?.errors?.[0]?.message || message;
+        } catch {
+          message = message;
+        }
+        throw new Error(message);
+      }
+      if (token !== confirmToken) return;
+      if (owned) {
+        owned.status = key;
+        if (key === 'completed' && owned.total) owned.watched = owned.total;
+      } else {
+        library.set(Number(picked.id), {
+          status: key,
+          watched: key === 'completed' ? total : 0,
+          total,
+          title: picked.name,
+          image: picked.img,
+          type: picked.type,
+          score: typeof picked.score === 'number' ? picked.score : null,
+          myScore: 0,
+          year: picked.year || null,
+          genres: [],
+          tags: []
+        });
+        librarySize = library.size;
+      }
+      showDone(owned ? `Updated · ${status.label}` : `Added to list · ${status.label}`);
+    } catch (error) {
+      if (token !== confirmToken) return;
+      errorEl.textContent = error.message;
+      errorEl.hidden = false;
+    } finally {
+      if (token === confirmToken) setBusy(false);
+    }
+  };
+
+  const catalogName = (id) => nameById.get(Number(id)) || String(id);
+  const activeFilterChips = () => ([
+    ...[...filterState.genres].map((id) => ({ group: 'genres', id, name: catalogName(id) })),
+    ...[...filterState.themes].map((id) => ({ group: 'themes', id, name: catalogName(id) })),
+    ...(filterState.type ? [{ group: 'type', id: filterState.type, name: filterState.type }] : []),
+    ...(filterState.adult ? [{ group: 'adult', id: 'adult', name: '18+ included' }] : [])
+  ]);
+
+  const filterStatus = () => new URLSearchParams(location.search).get('status') || '7';
+
+  const applyFilterState = () => {
+    const url = new URL(`/animelist/${user}`, location.origin);
+    url.searchParams.set('status', filterStatus());
+    for (const key of ['order', 'order2']) {
+      const value = new URLSearchParams(location.search).get(key);
+      if (value) url.searchParams.set(key, value);
+    }
+    [...filterState.genres, ...filterState.themes].forEach((id) => url.searchParams.append('genre', id));
+    if (filterState.type) url.searchParams.set('type', TYPE_IDS[filterState.type]);
+    if (filterState.adult) url.searchParams.set('adult', '1');
+    location.href = url.href;
+  };
+
+  const updateStatusTabs = () => {
+    [...document.querySelectorAll('.status-button')].forEach((tab) => {
+      const url = new URL(tab.href, location.origin);
+      url.searchParams.delete('genre');
+      url.searchParams.delete('type');
+      url.searchParams.delete('adult');
+      [...filterState.genres, ...filterState.themes].forEach((id) => url.searchParams.append('genre', id));
+      if (filterState.type) url.searchParams.set('type', TYPE_IDS[filterState.type]);
+      if (filterState.adult) url.searchParams.set('adult', '1');
+      tab.href = url.href;
+    });
+  };
+
+  const visibleTitles = () => {
+    const count = document.querySelectorAll('.list-item:not(.local-hidden)').length;
+    const items = (() => {
+      try {
+        return JSON.parse(document.querySelector('.list-table')?.dataset.items || '[]');
+      } catch {
+        return [];
+      }
+    })();
+    const visible = items.filter((item) => filterState.adult || !(item.genres || []).some((genre) => Number(genre.id) === HENTAI_GENRE));
+    const total = visible.length || count;
+    return `${total}${total >= 300 ? '+' : ''} titles`;
+  };
+
+  const updateFilterUi = () => {
+    const active = activeFilterChips();
+    if (filterButtonCount) {
+      filterButtonCount.hidden = active.length === 0;
+      filterButtonCount.textContent = String(active.length);
+    }
+    if (!filterSummary) return;
+    filterSummary.hidden = active.length === 0;
+    filterSummaryChips.innerHTML = active.map((filter) => `
+      <button type="button" class="filters-summary-chip" data-group="${filter.group}" data-id="${esc(filter.id)}">
+        ${esc(filter.name)}<span>&times;</span>
+      </button>`).join('');
+    filterSummaryCount.textContent = visibleTitles();
+    filterSummaryChips.querySelectorAll('.filters-summary-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const group = chip.dataset.group;
+        const id = chip.dataset.id;
+        if (group === 'genres') filterState.genres.delete(Number(id));
+        if (group === 'themes') filterState.themes.delete(Number(id));
+        if (group === 'type') filterState.type = '';
+        if (group === 'adult') filterState.adult = false;
+        applyFilterState();
+      });
+    });
+    updateStatusTabs();
+  };
+
+  const presentGenres = () => {
+    const counts = new Map();
+    [...library.values()].forEach((entry) => entry.genres.forEach((id) => counts.set(id, (counts.get(id) || 0) + 1)));
+    return GENRES.Genres.filter(([id]) => (counts.get(Number(id)) || 0) > 0).map(([id, name]) => [Number(id), name, counts.get(Number(id))]);
+  };
+
+  const presentDemographics = () => {
+    const counts = new Map();
+    [...library.values()].forEach((entry) => entry.genres.forEach((id) => counts.set(id, (counts.get(id) || 0) + 1)));
+    return GENRES.Demographics.filter(([id]) => (counts.get(Number(id)) || 0) > 0).map(([id, name]) => [Number(id), name, counts.get(Number(id))]);
+  };
+
+  const presentTypes = () => {
+    const counts = new Map();
+    [...library.values()].forEach((entry) => {
+      const name = entry.type === 'TV Special' ? 'Special' : entry.type;
+      if (TYPE_IDS[name]) counts.set(name, (counts.get(name) || 0) + 1);
+    });
+    return TYPE_ORDER.filter((name) => (counts.get(name) || 0) > 0).map((name) => [name, name, counts.get(name)]);
+  };
+
+  const themeHasMatch = async (id) => {
+    try {
+      const response = await fetch(`/animelist/${user}/load.json?offset=0&status=7&genre=${id}&with_broadcasts=1`, { credentials: 'same-origin' });
+      if (!response.ok) return false;
+      if (!response.body) {
+        const text = await response.text();
+        return /"anime_id"/.test(text);
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let text = '';
+      while (text.length < 4096) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        text += decoder.decode(value, { stream: true });
+        if (/"items"\s*:\s*\[\s*\]/.test(text)) {
+          reader.cancel();
+          return false;
+        }
+        if (/"items"\s*:\s*\[\s*\{/.test(text) || /"anime_id"/.test(text)) {
+          reader.cancel();
+          return true;
+        }
+      }
+      reader.cancel();
+      return /"anime_id"/.test(text);
+    } catch {
+      return false;
+    }
+  };
+
+  const loadThemeMatches = async () => {
+    if (themeMatches) return themeMatches;
+    if (themeCheckPromise) return themeCheckPromise;
+    themeCheckPromise = (async () => {
+      const key = themeCacheKey();
+      try {
+        const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
+        if (Array.isArray(cached)) {
+          themeMatches = new Set(cached);
+          return themeMatches;
+        }
+      } catch {
+        themeMatches = null;
+      }
+      const ids = GENRES.Themes.map(([id]) => Number(id));
+      const found = new Set();
+      let index = 0;
+      const worker = async () => {
+        while (index < ids.length) {
+          const id = ids[index++];
+          if (await themeHasMatch(id)) found.add(id);
+          if (panel.querySelector('.qa-step[data-step="filters"]')?.hidden === false) {
+            qfChecking.textContent = `Checking your themes… ${found.size} found`;
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: 4 }, () => worker()));
+      themeMatches = found;
+      try {
+        sessionStorage.setItem(key, JSON.stringify([...found]));
+      } catch {
+        themeMatches = found;
+      }
+      return themeMatches;
+    })();
+    return themeCheckPromise;
+  };
+
+  const chipMarkup = (group, id, label, on, count) => `<button type="button" class="qf-chip${on ? ' is-on' : ''}" data-group="${group}" data-id="${esc(id)}" aria-pressed="${on}">${esc(label)}${count ? `<span class="qf-chip-count">${count}</span>` : ''}</button>`;
+
+  const renderFilterChips = () => {
+    qfGenreWrap.innerHTML = presentGenres().map(([id, name, count]) => chipMarkup('genres', id, name, filterState.genres.has(id), count)).join('');
+    qfDemoWrap.innerHTML = presentDemographics().map(([id, name, count]) => chipMarkup('genres', id, name, filterState.genres.has(id), count)).join('');
+    qfTypeWrap.innerHTML = presentTypes().map(([id, name, count]) => chipMarkup('type', id, name, filterState.type === id, count)).join('');
+    qfVisibilityWrap.innerHTML = chipMarkup('adult', 'adult', 'Include 18+ entries', filterState.adult);
+    const themes = themeMatches ? GENRES.Themes.filter(([id]) => themeMatches.has(Number(id))) : [];
+    if (!themeMatches) {
+      qfThemeWrap.innerHTML = '';
+      qfChecking.hidden = false;
+      qfChecking.textContent = 'Checking your themes…';
+    } else {
+      qfChecking.hidden = true;
+      const selected = [...filterState.themes].map((id) => [id, catalogName(id)]);
+      const all = [...themes, ...selected.filter(([id]) => !themes.some(([themeId]) => Number(themeId) === id))];
+      qfThemeWrap.innerHTML = all.map(([id, name]) => chipMarkup('themes', id, name, filterState.themes.has(Number(id)))).join('');
+    }
+    panel.querySelectorAll('.qf-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const group = chip.dataset.group;
+        const id = chip.dataset.id;
+        if (group === 'genres') {
+          const numeric = Number(id);
+          if (filterState.genres.has(numeric)) filterState.genres.delete(numeric);
+          else filterState.genres.add(numeric);
+          chip.classList.toggle('is-on');
+          chip.setAttribute('aria-pressed', String(chip.classList.contains('is-on')));
+        } else if (group === 'themes') {
+          const numeric = Number(id);
+          if (filterState.themes.has(numeric)) filterState.themes.delete(numeric);
+          else filterState.themes.add(numeric);
+          chip.classList.toggle('is-on');
+          chip.setAttribute('aria-pressed', String(chip.classList.contains('is-on')));
+        } else if (group === 'type') {
+          const was = filterState.type === id;
+          filterState.type = was ? '' : id;
+          qfTypeWrap.querySelectorAll('.qf-chip').forEach((other) => {
+            const on = filterState.type === other.dataset.id;
+            other.classList.toggle('is-on', on);
+            other.setAttribute('aria-pressed', String(on));
+          });
+        } else if (group === 'adult') {
+          filterState.adult = !filterState.adult;
+          chip.classList.toggle('is-on', filterState.adult);
+          chip.setAttribute('aria-pressed', String(filterState.adult));
+        }
+      });
+    });
+  };
+
+  const openFilters = () => {
+    openShell(filterButton);
+    panel.classList.add('qa-panel-filters');
+    titleEl.textContent = 'Filters';
+    panel.setAttribute('aria-label', 'Filter the collection');
+    renderFilterChips();
+    showStep('filters');
+    loadLibrary().then(() => {
+      renderFilterChips();
+      loadThemeMatches().then(() => {
+        if (!panel.hidden && !steps.find((step) => step.dataset.step === 'filters')?.hidden) renderFilterChips();
+      });
+    });
+  };
+
+  const updateLibraryViews = () => {
+    markAdultEntries();
+    if (!panel.hidden) {
+      if (steps.find((step) => step.dataset.step === 'search')?.hidden === false) {
+        if (input.value.trim()) renderResults(input.value);
+        else render('');
+      }
+      if (steps.find((step) => step.dataset.step === 'filters')?.hidden === false) renderFilterChips();
+    }
+    updateFilterUi();
+  };
+
+  const filterSummaryBuild = () => {
+    const row = document.querySelector('.list-status-title');
+    if (!row) return;
+    filterSummary = document.createElement('div');
+    filterSummary.id = 'filters-summary';
+    filterSummary.className = 'filters-summary';
+    filterSummary.hidden = true;
+    filterSummary.innerHTML = `
+      <span class="filters-summary-label">Filtered</span>
+      <span class="filters-summary-chips" id="filters-summary-chips"></span>
+      <span class="filters-summary-count" id="filters-summary-count"></span>
+      <button type="button" class="filters-summary-clear" id="filters-summary-clear">Clear</button>`;
+    row.after(filterSummary);
+    filterSummaryChips = filterSummary.querySelector('#filters-summary-chips');
+    filterSummaryCount = filterSummary.querySelector('#filters-summary-count');
+    filterSummary.querySelector('#filters-summary-clear').addEventListener('click', () => {
+      filterState.genres.clear();
+      filterState.themes.clear();
+      filterState.type = '';
+      filterState.adult = false;
+      applyFilterState();
+    });
+  };
+
+  filterButton.addEventListener('click', openFilters);
+  searchButton.addEventListener('click', () => openSearch());
+  panel.querySelector('.qa-close').addEventListener('click', close);
+  backdrop.addEventListener('click', close);
+  panel.querySelector('.qa-back').addEventListener('click', () => showStep('search'));
+  panel.querySelector('#qa-again').addEventListener('click', () => openSearch());
+  panel.querySelector('#qa-refresh').addEventListener('click', () => location.reload());
+  qfApply.addEventListener('click', applyFilterState);
+  qfClear.addEventListener('click', () => {
+    filterState.genres.clear();
+    filterState.themes.clear();
+    filterState.type = '';
+    filterState.adult = false;
+    applyFilterState();
+  });
+
+  input.addEventListener('input', () => render(input.value));
+  const isTyping = (event) => {
+    const target = event.target;
+    return target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable);
+  };
+
+  document.addEventListener('keydown', (event) => {
+    const key = event.key;
+    if (key === 'Escape' && !panel.hidden) {
+      event.preventDefault();
+      close();
+      return;
+    }
+    if (!panel.hidden) return;
+    if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event)) return;
+    if (key === '/') {
+      event.preventDefault();
+      openSearch();
+      return;
+    }
+    if (key.toLowerCase() === 'f') {
+      event.preventDefault();
+      openFilters();
+      return;
+    }
+    if (key === '?') {
+      event.preventDefault();
+      openSearch();
+      return;
+    }
+    const statusKeys = { a: 0, w: 1, c: 2, h: 3, d: 4, p: 5 };
+    const tabIndex = statusKeys[key.toLowerCase()];
+    if (tabIndex !== undefined) {
+      event.preventDefault();
+      const tab = statusButtons[tabIndex];
+      if (tab) tab.click();
+    }
+  });
+
+  const markAdultEntries = () => {
+    document.querySelectorAll('.list-item').forEach((item) => {
+      if (item.classList.contains('adult-entry')) return;
+      const link = item.querySelector('.data.image a[href*="/anime/"]');
+      const id = Number((link?.getAttribute('href') || '').match(/\/anime\/(\d+)/)?.[1]);
+      if (!id) return;
+      const entry = library.get(id);
+      if (entry?.genres.includes(HENTAI_GENRE)) item.classList.add('adult-entry');
+    });
+  };
+
+  const init = () => {
+    filterSummaryBuild();
+    if (filterState.adult) document.body.classList.add('show-adult');
+    updateFilterUi();
+    loadLibrary();
+    const table = document.querySelector('.list-table');
+    if (table) {
+      markAdultEntries();
+      const observer = new MutationObserver(markAdultEntries);
+      observer.observe(table, { childList: true, subtree: true });
+    }
+  };
+
+  window.qa = { openSearch, openFilters, close, library, filterState };
+  init();
+})();
