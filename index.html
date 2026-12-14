@@ -1,13 +1,948 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>dotfiles</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>yisonPylkita</title>
+<meta name="description" content="Pages and automation status for yisonPylkita.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f1e4c8;
+    --card: #fff9ea;
+    --ink: #221f1a;
+    --muted: #645a4a;
+    --dim: #948772;
+    --accent: #d9543b;
+    --accent-ink: #9e3523;
+    --teal: #2e7865;
+    --teal-ink: #235f50;
+    --teal-soft: #d6e8de;
+    --amber: #b87516;
+    --amber-ink: #7a4e0d;
+    --amber-soft: #f4e0b8;
+    --danger: #c4452e;
+    --danger-ink: #9e321f;
+    --danger-soft: #f3cec0;
+    --ok-light: #7fd1b6;
+    --warn-light: #f0b95f;
+    --bad-light: #ff8b72;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    min-height: 100vh;
+    margin: 0;
+    background-color: var(--paper);
+    background-image: radial-gradient(rgba(34, 31, 26, 0.085) 1px, transparent 1px);
+    background-size: 16px 16px;
+    color: var(--ink);
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: var(--ink);
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  a:hover {
+    color: var(--accent-ink);
+  }
+
+  button {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--teal);
+    outline-offset: 3px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  .mono,
+  .brand-text,
+  .pulse-meta,
+  .pulse-score,
+  .pulse-link,
+  .section-head,
+  .row-title,
+  .row-desc,
+  .copy-btn,
+  .watch-badge,
+  .watch-meta,
+  .watch-alert,
+  .run-caption,
+  .site-footer {
+    font-family: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  [data-tone="ok"] {
+    --tone: var(--teal);
+    --tone-soft: var(--teal-soft);
+    --tone-ink: var(--teal-ink);
+  }
+
+  [data-tone="warn"] {
+    --tone: var(--amber);
+    --tone-soft: var(--amber-soft);
+    --tone-ink: var(--amber-ink);
+  }
+
+  [data-tone="bad"] {
+    --tone: var(--danger);
+    --tone-soft: var(--danger-soft);
+    --tone-ink: var(--danger-ink);
+  }
+
+  main {
+    width: min(860px, 100%);
+    margin: 0 auto;
+    padding: 30px 22px 40px;
+  }
+
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 26px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+
+  .brand:hover {
+    color: var(--ink);
+  }
+
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: "Space Mono", monospace;
+    font-size: 10px;
+    font-weight: 700;
+    box-shadow: 3px 3px 0 var(--accent);
+  }
+
+  .brand-text {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .header-link {
+    font-family: "Space Mono", monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-decoration: none;
+    text-transform: uppercase;
+    border-bottom: 2px solid var(--accent);
+  }
+
+  .pulse {
+    --pulse-accent: var(--ok-light);
+    --pulse-soft: rgba(127, 209, 182, 0.13);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 22px;
+    background: var(--ink);
+    border: 2px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--pulse-accent);
+    color: var(--card);
+  }
+
+  .pulse[data-tone="idle"] {
+    --pulse-accent: rgba(255, 249, 234, 0.55);
+    --pulse-soft: rgba(255, 249, 234, 0.08);
+  }
+
+  .pulse[data-tone="warn"] {
+    --pulse-accent: var(--warn-light);
+    --pulse-soft: rgba(240, 185, 95, 0.13);
+  }
+
+  .pulse[data-tone="bad"] {
+    --pulse-accent: var(--bad-light);
+    --pulse-soft: rgba(255, 139, 114, 0.14);
+  }
+
+  .pulse-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: var(--pulse-soft);
+    border: 2px solid var(--pulse-accent);
+    color: var(--pulse-accent);
+    font-family: "Space Mono", monospace;
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .pulse h1 {
+    margin: 0;
+    font-size: clamp(28px, 4vw, 38px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+  }
+
+  .pulse-meta {
+    margin: 6px 0 0;
+    color: rgba(255, 249, 234, 0.72);
+    font-size: 9px;
+    letter-spacing: 0.03em;
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+
+  .pulse-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    text-align: right;
+  }
+
+  .pulse-score {
+    color: var(--pulse-accent);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .pulse-link {
+    color: var(--card);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    text-transform: uppercase;
+    border-bottom: 2px solid var(--pulse-accent);
+    white-space: nowrap;
+  }
+
+  .pulse-link:hover {
+    color: var(--pulse-accent);
+  }
+
+  .section {
+    margin-top: 34px;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 9px;
+    padding-bottom: 7px;
+    border-bottom: 2px solid var(--ink);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .section-head span {
+    color: var(--muted);
+    font-size: 8px;
+    font-weight: 400;
+  }
+
+  .list {
+    background: var(--card);
+    border: 2px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+
+  .link-row {
+    display: grid;
+    grid-template-columns: minmax(150px, 0.7fr) minmax(0, 1.3fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 54px;
+    padding: 10px 15px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .link-row + .link-row,
+  .watch-row + .watch-row {
+    border-top: 2px solid var(--ink);
+  }
+
+  a.link-row:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .row-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .row-desc {
+    min-width: 0;
+    color: var(--muted);
+    font-size: 9px;
+    line-height: 1.55;
+  }
+
+  .row-desc code {
+    color: var(--ink);
+    font-family: "Space Mono", monospace;
+    font-size: 9px;
+    overflow-wrap: anywhere;
+  }
+
+  .row-arrow {
+    font-family: "Space Mono", monospace;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .row-actions a {
+    text-decoration: none;
+    line-height: 1;
+  }
+
+  .row-actions a:hover {
+    color: var(--accent-ink);
+  }
+
+  .copy-btn {
+    min-height: 26px;
+    padding: 0 8px;
+    background: var(--card);
+    border: 2px solid var(--ink);
+    color: var(--ink);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .copy-btn:hover {
+    background: var(--accent);
+  }
+
+  .watch-row {
+    --state-color: var(--teal);
+    --state-soft: var(--teal-soft);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px;
+    padding: 13px 15px;
+  }
+
+  .watch-row[data-state="idle"] {
+    --state-color: var(--dim);
+    --state-soft: var(--card);
+    background: var(--card);
+  }
+
+  .watch-row[data-state="stale"] {
+    --state-color: var(--amber);
+    --state-soft: var(--amber-soft);
+    background: var(--state-soft);
+  }
+
+  .watch-row[data-state="failed"] {
+    --state-color: var(--danger);
+    --state-soft: var(--danger-soft);
+    background: var(--state-soft);
+  }
+
+  .watch-dot {
+    width: 11px;
+    height: 11px;
+    margin-top: 5px;
+    border: 2px solid var(--ink);
+    background: var(--state-color);
+  }
+
+  .watch-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+
+  .watch-head h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  .watch-badge {
+    padding: 2px 6px;
+    background: var(--card);
+    border: 1.5px solid var(--state-color);
+    color: var(--ink);
+    font-size: 7.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .watch-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 12px;
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 8px;
+    letter-spacing: 0.03em;
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+
+  .watch-row[data-state="stale"] .watch-meta,
+  .watch-row[data-state="failed"] .watch-meta {
+    color: var(--ink);
+  }
+
+  .watch-alert {
+    margin-top: 8px;
+    padding-left: 9px;
+    border-left: 4px solid var(--state-color);
+    color: var(--ink);
+    font-size: 9px;
+    letter-spacing: 0;
+    line-height: 1.55;
+    text-transform: none;
+  }
+
+  .watch-alert a {
+    display: inline-block;
+    margin-left: 4px;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .run-dots {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+  }
+
+  .run-dot {
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--ink);
+    background: var(--teal);
+  }
+
+  .run-dot.fail {
+    background: var(--danger);
+  }
+
+  .run-caption {
+    color: var(--muted);
+    font-size: 8px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-top: 34px;
+    padding-top: 13px;
+    border-top: 2px solid var(--ink);
+    color: var(--muted);
+    font-size: 8px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .site-footer a {
+    color: var(--ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--accent);
+  }
+
+  .site-footer a:hover {
+    color: var(--accent-ink);
+  }
+
+  @media (max-width: 680px) {
+    main {
+      padding: 24px 16px 34px;
+    }
+
+    .link-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px 12px;
+      padding: 12px 13px;
+    }
+
+    .link-row .row-title {
+      grid-column: 1;
+    }
+
+    .link-row .row-desc {
+      grid-column: 1;
+    }
+
+    .link-row .row-arrow,
+    .link-row .row-actions {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+
+    .watch-row {
+      grid-template-columns: auto minmax(0, 1fr);
+      padding: 12px 13px;
+    }
+
+    .watch-row .run-dots {
+      grid-column: 2;
+      margin-top: 2px;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .pulse {
+      grid-template-columns: auto minmax(0, 1fr);
+      padding: 17px;
+      gap: 13px;
+      box-shadow: 4px 4px 0 var(--pulse-accent);
+    }
+
+    .pulse-side {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 249, 234, 0.2);
+      text-align: left;
+    }
+
+    .pulse-meta {
+      font-size: 8px;
+    }
+
+    .pulse-link {
+      font-size: 8px;
+    }
+
+    .list {
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
 </head>
 <body>
-  <h1>dotfiles</h1>
-  <p>Bootstrap a machine:</p>
-  <pre><code>bash &lt;(curl -fsSL https://yisonpylkita.github.io/new.bash)</code></pre>
+<main>
+  <header class="site-header">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">YP</span>
+      <span class="brand-text">yisonpylkita.github.io</span>
+    </a>
+    <a class="header-link" href="https://github.com/yisonPylkita" target="_blank" rel="noopener">GitHub ↗</a>
+  </header>
+
+  <section class="pulse" id="pulse-card" data-tone="idle" aria-live="polite" aria-label="Overall status">
+    <div class="pulse-icon" id="pulse-icon" aria-hidden="true">…</div>
+    <div>
+      <h1 id="pulse-title">Checking status…</h1>
+      <p class="pulse-meta" id="pulse-meta">Loading status feed</p>
+    </div>
+    <div class="pulse-side">
+      <span class="pulse-score" id="pulse-score">—</span>
+      <a class="pulse-link" id="pulse-link" hidden>Details ↗</a>
+    </div>
+  </section>
+
+  <section class="section" id="pages" aria-labelledby="pages-title">
+    <div class="section-head">
+      <h2 id="pages-title">Pages</h2>
+      <span>3</span>
+    </div>
+    <div class="list">
+      <a class="link-row" href="/mal-css/">
+        <span class="row-title">Puni Clean</span>
+        <span class="row-desc">MAL theme &amp; userscript</span>
+        <span class="row-arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="link-row" href="https://github.com/yisonPylkita/mal-css/blob/main/data/comix/library.md" target="_blank" rel="noopener">
+        <span class="row-title">Comix library</span>
+        <span class="row-desc">Private archive · <span id="comix-archive-count">122</span> titles</span>
+        <span class="row-arrow" aria-hidden="true">↗</span>
+      </a>
+      <div class="link-row">
+        <span class="row-title">Machine bootstrap</span>
+        <span class="row-desc"><code id="bootstrap-command">bash &lt;(curl -fsSL https://yisonpylkita.github.io/new.bash)</code></span>
+        <span class="row-actions">
+          <button type="button" class="copy-btn" id="copy-bootstrap">Copy</button>
+          <a href="/new.bash" aria-label="View bootstrap script">↗</a>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="watchers" aria-labelledby="watchers-title">
+    <div class="section-head">
+      <h2 id="watchers-title">Watchers</h2>
+      <span>2</span>
+    </div>
+    <div class="list">
+      <article class="watch-row" id="comix-job" data-state="idle">
+        <span class="watch-dot" aria-hidden="true"></span>
+        <div>
+          <div class="watch-head">
+            <h2>Comix library archive</h2>
+            <span class="watch-badge" id="comix-badge">Checking</span>
+          </div>
+          <p class="watch-meta">
+            <span>Daily · 03:23 UTC</span>
+            <span id="comix-meta-count">122 titles</span>
+            <span id="comix-last">Awaiting first run</span>
+          </p>
+          <div class="watch-alert" id="comix-incident" hidden></div>
+        </div>
+        <div class="run-dots" id="comix-runs" aria-label="Recent Comix runs"><span class="run-caption">—</span></div>
+      </article>
+
+      <article class="watch-row" id="mal-job" data-state="idle">
+        <span class="watch-dot" aria-hidden="true"></span>
+        <div>
+          <div class="watch-head">
+            <h2>Anime list history</h2>
+            <span class="watch-badge" id="mal-badge">Checking</span>
+          </div>
+          <p class="watch-meta">
+            <span>Hourly · :17 UTC</span>
+            <span id="mal-meta-count">548 entries</span>
+            <span id="mal-last">Awaiting first run</span>
+          </p>
+          <div class="watch-alert" id="mal-incident" hidden></div>
+        </div>
+        <div class="run-dots" id="mal-runs" aria-label="Recent anime runs"><span class="run-caption">—</span></div>
+      </article>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <a href="https://github.com/yisonPylkita">GitHub</a>
+    <a href="https://myanimelist.net/animelist/yisonPylkita">MyAnimeList</a>
+    <a href="https://comix.li/u/3vlgr2">Comix</a>
+  </footer>
+</main>
+
+<script>
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const JOBS = {
+    comix: {
+      title: "Comix library archive",
+      shortName: "Comix archive",
+      failureTitle: "Comix tracker failed.",
+      staleAfterMs: 36 * 60 * 60 * 1000,
+      workflowUrl: "https://github.com/yisonPylkita/mal-css/actions/workflows/track-comix.yml",
+      metricKey: "titles",
+      metricUnit: "titles",
+      archiveCountId: "comix-archive-count",
+      rowId: "comix-job",
+      badgeId: "comix-badge",
+      countId: "comix-meta-count",
+      lastId: "comix-last",
+      runsId: "comix-runs",
+      incidentId: "comix-incident"
+    },
+    mal: {
+      title: "Anime list history",
+      shortName: "Anime history",
+      failureTitle: "Anime tracker failed.",
+      staleAfterMs: 3 * 60 * 60 * 1000,
+      workflowUrl: "https://github.com/yisonPylkita/mal-css/actions/workflows/track-library.yml",
+      metricKey: "entries",
+      metricUnit: "entries",
+      archiveCountId: null,
+      rowId: "mal-job",
+      badgeId: "mal-badge",
+      countId: "mal-meta-count",
+      lastId: "mal-last",
+      runsId: "mal-runs",
+      incidentId: "mal-incident"
+    }
+  };
+
+  const byId = (id) => document.getElementById(id);
+
+  function parseDate(value) {
+    if (!value) return null;
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  function formatStamp(value) {
+    const date = parseDate(value);
+    if (!date) return "unknown";
+    const hours = String(date.getUTCHours()).padStart(2, "0");
+    const minutes = String(date.getUTCMinutes()).padStart(2, "0");
+    return `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}, ${hours}:${minutes} UTC`;
+  }
+
+  function truncate(value, limit) {
+    const text = String(value || "").replace(/\s+/g, " ").trim();
+    if (text.length <= limit) return text;
+    return `${text.slice(0, limit - 1).trimEnd()}…`;
+  }
+
+  function jobView(key, raw, nowMs) {
+    const cfg = JOBS[key];
+    if (!raw || typeof raw !== "object") {
+      return { key, cfg, raw: null, state: "unknown", lastSuccess: null, lastRun: null, runs: [], metrics: {} };
+    }
+    const lastSuccess = parseDate(raw.lastSuccessAt);
+    const lastRun = parseDate(raw.lastRunAt);
+    let state = raw.state === "failed" ? "failed" : "healthy";
+    if (state === "healthy" && (!lastSuccess || nowMs - lastSuccess.getTime() > cfg.staleAfterMs)) {
+      state = "stale";
+    }
+    const runs = Array.isArray(raw.runs) ? raw.runs.filter((run) => run && typeof run === "object").slice(-7) : [];
+    const metrics = raw.metrics && typeof raw.metrics === "object" ? raw.metrics : {};
+    return { key, cfg, raw, state, lastSuccess, lastRun, runs, metrics };
+  }
+
+  function stateLabel(state) {
+    return {
+      healthy: "Healthy",
+      stale: "Stale",
+      failed: "Failed",
+      unknown: "Waiting"
+    }[state] || "Waiting";
+  }
+
+  function incidentLink(href, label) {
+    const link = document.createElement("a");
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = label;
+    return link;
+  }
+
+  function renderJob(view) {
+    const { cfg, raw } = view;
+    byId(cfg.rowId).dataset.state = raw ? view.state : "idle";
+    byId(cfg.badgeId).textContent = raw ? stateLabel(view.state) : "No report";
+
+    const metricValue = view.metrics[cfg.metricKey];
+    if (typeof metricValue === "number" && Number.isFinite(metricValue)) {
+      byId(cfg.countId).textContent = `${metricValue} ${cfg.metricUnit}`;
+      if (cfg.archiveCountId) byId(cfg.archiveCountId).textContent = String(metricValue);
+    }
+
+    let lastText = "Awaiting first run";
+    if (raw) {
+      if (view.state === "healthy") {
+        lastText = `Last run ${formatStamp(raw.lastRunAt)}`;
+      } else if (raw.lastSuccessAt) {
+        lastText = `Last success ${formatStamp(raw.lastSuccessAt)}`;
+      } else {
+        lastText = "No successful run yet";
+      }
+    }
+    byId(cfg.lastId).textContent = lastText;
+
+    const runs = byId(cfg.runsId);
+    runs.replaceChildren();
+    if (view.runs.length === 0) {
+      const empty = document.createElement("span");
+      empty.className = "run-caption";
+      empty.textContent = "—";
+      runs.appendChild(empty);
+    } else {
+      view.runs.forEach((run, index) => {
+        const ok = run.state === "ok";
+        const dot = document.createElement("span");
+        dot.className = ok ? "run-dot" : "run-dot fail";
+        dot.title = `Run ${index + 1}: ${ok ? "successful" : "failed"}`;
+        dot.setAttribute("role", "img");
+        dot.setAttribute("aria-label", dot.title);
+        runs.appendChild(dot);
+      });
+    }
+
+    const incident = byId(cfg.incidentId);
+    incident.replaceChildren();
+    if (view.state === "failed" && raw) {
+      incident.hidden = false;
+      const href = raw.issueUrl || raw.lastRunUrl || cfg.workflowUrl;
+      const label = raw.issueUrl ? "Open incident ↗" : (raw.lastRunUrl ? "View run ↗" : "Workflow runs ↗");
+      incident.append(document.createTextNode(`${truncate(raw.lastError || "Last run failed.", 220)} `), incidentLink(href, label));
+    } else if (view.state === "stale" && raw) {
+      incident.hidden = false;
+      incident.append(document.createTextNode("No recent successful run. Last good data is intact. "), incidentLink(cfg.workflowUrl, "Workflow runs ↗"));
+    } else {
+      incident.hidden = true;
+    }
+  }
+
+  function setPulse(tone, icon, title, meta, score, link) {
+    const pulse = byId("pulse-card");
+    pulse.dataset.tone = tone;
+    byId("pulse-icon").textContent = icon;
+    byId("pulse-title").textContent = title;
+    byId("pulse-meta").textContent = meta;
+    byId("pulse-score").textContent = score;
+    const linkEl = byId("pulse-link");
+    if (link) {
+      linkEl.hidden = false;
+      linkEl.textContent = link.label;
+      linkEl.href = link.href;
+      linkEl.target = "_blank";
+      linkEl.rel = "noopener";
+    } else {
+      linkEl.hidden = true;
+      linkEl.removeAttribute("href");
+      linkEl.removeAttribute("target");
+      linkEl.removeAttribute("rel");
+    }
+  }
+
+  function renderStatus(payload, loadError) {
+    const nowMs = Date.now();
+    const jobs = payload && typeof payload.jobs === "object" && payload.jobs ? payload.jobs : {};
+    const views = ["comix", "mal"].map((key) => jobView(key, jobs[key], nowMs));
+    views.forEach(renderJob);
+
+    if (loadError) {
+      setPulse("bad", "!", "Status unavailable.", "Could not load status.json.", "—", null);
+      return;
+    }
+
+    const healthy = views.filter((view) => view.state === "healthy");
+    const failed = views.filter((view) => view.state === "failed");
+    const stale = views.filter((view) => view.state === "stale");
+    const unknown = views.filter((view) => view.state === "unknown");
+    const reported = views.length - unknown.length;
+    const score = `${healthy.length} / 2 healthy`;
+    const latestRun = views.map((view) => view.lastRun).filter(Boolean).sort((a, b) => b - a)[0] || null;
+
+    if (reported === 0) {
+      setPulse("idle", "…", "Waiting for first report.", "Trackers publish status after their next run.", "—", null);
+      return;
+    }
+
+    if (failed.length > 0) {
+      const first = failed[0];
+      const title = failed.length === 1 ? first.cfg.failureTitle : `${failed.length} trackers failed.`;
+      const meta = `Last success · ${first.raw.lastSuccessAt ? formatStamp(first.raw.lastSuccessAt) : "never"}`;
+      const href = first.raw.issueUrl || first.raw.lastRunUrl || first.cfg.workflowUrl;
+      const label = first.raw.issueUrl ? "Open incident ↗" : (first.raw.lastRunUrl ? "View run ↗" : "Workflow runs ↗");
+      setPulse("bad", "×", title, meta, score, { label, href });
+      return;
+    }
+
+    if (stale.length > 0) {
+      const first = stale[0];
+      const title = stale.length === 1 ? `${first.cfg.shortName} is stale.` : `${stale.length} trackers need a look.`;
+      const meta = `Last success · ${formatStamp(first.raw.lastSuccessAt)}`;
+      setPulse("warn", "!", title, meta, score, { label: "Workflow runs ↗", href: first.cfg.workflowUrl });
+      return;
+    }
+
+    if (unknown.length > 0) {
+      const first = unknown[0];
+      const title = unknown.length === 2 ? "Waiting for first report." : `Waiting for ${first.cfg.shortName.toLowerCase()} report.`;
+      const meta = latestRun ? `Last check · ${formatStamp(latestRun)}` : "Status feed is partially updated.";
+      setPulse("warn", "!", title, meta, score, { label: "Workflow runs ↗", href: first.cfg.workflowUrl });
+      return;
+    }
+
+    setPulse("ok", "✓", "All clear.", `Last check · ${formatStamp(latestRun)}`, score, null);
+  }
+
+  async function loadStatus() {
+    try {
+      const response = await fetch("status.json", { cache: "no-store" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const payload = await response.json();
+      renderStatus(payload, null);
+    } catch (error) {
+      renderStatus(null, error);
+    }
+  }
+
+  const copyButton = byId("copy-bootstrap");
+  const copyText = "bash <(curl -fsSL https://yisonpylkita.github.io/new.bash)";
+  copyButton.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(copyText);
+      copyButton.textContent = "Copied";
+    } catch (error) {
+      copyButton.textContent = "Select";
+    }
+    window.setTimeout(() => {
+      copyButton.textContent = "Copy";
+    }, 1600);
+  });
+
+  loadStatus();
+  window.setInterval(loadStatus, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) loadStatus();
+  });
+</script>
 </body>
 </html>
