@@ -1,0 +1,52 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+      - status
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout site
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Checkout status feed
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: status
+          path: .status-feed
+      - name: Build site
+        run: |
+          mkdir -p _site
+          cp index.html new.bash .nojekyll _site/
+          cp -R mal-css _site/
+          if [ -f .status-feed/status.json ]; then
+            cp .status-feed/status.json _site/status.json
+          else
+            cp status.json _site/status.json
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
