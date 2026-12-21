@@ -615,7 +615,7 @@
   <section class="section" id="pages" aria-labelledby="pages-title">
     <div class="section-head">
       <h2 id="pages-title">Pages</h2>
-      <span>3</span>
+      <span>4</span>
     </div>
     <div class="list">
       <a class="link-row" href="/mal-css/">
@@ -626,6 +626,11 @@
       <a class="link-row" href="https://github.com/yisonPylkita/mal-css/blob/main/data/comix/library.md" target="_blank" rel="noopener">
         <span class="row-title">Comix library</span>
         <span class="row-desc">Private archive · <span id="comix-archive-count">122</span> titles</span>
+        <span class="row-arrow" aria-hidden="true">↗</span>
+      </a>
+      <a class="link-row" href="https://github.com/yisonPylkita/mal-css/blob/main/data/games/library.md" target="_blank" rel="noopener">
+        <span class="row-title">Game library</span>
+        <span class="row-desc">Private archive · <span id="games-archive-count">842</span> games</span>
         <span class="row-arrow" aria-hidden="true">↗</span>
       </a>
       <div class="link-row">
@@ -642,7 +647,7 @@
   <section class="section" id="watchers" aria-labelledby="watchers-title">
     <div class="section-head">
       <h2 id="watchers-title">Watchers</h2>
-      <span>2</span>
+      <span>3</span>
     </div>
     <div class="list">
       <article class="watch-row" id="comix-job" data-state="idle">
@@ -660,6 +665,23 @@
           <div class="watch-alert" id="comix-incident" hidden></div>
         </div>
         <div class="run-dots" id="comix-runs" aria-label="Recent Comix runs"><span class="run-caption">—</span></div>
+      </article>
+
+      <article class="watch-row" id="games-job" data-state="idle">
+        <span class="watch-dot" aria-hidden="true"></span>
+        <div>
+          <div class="watch-head">
+            <h2>Game library archive</h2>
+            <span class="watch-badge" id="games-badge">Checking</span>
+          </div>
+          <p class="watch-meta">
+            <span>Daily · 03:37 UTC</span>
+            <span id="games-meta-count">842 games</span>
+            <span id="games-last">Awaiting first run</span>
+          </p>
+          <div class="watch-alert" id="games-incident" hidden></div>
+        </div>
+        <div class="run-dots" id="games-runs" aria-label="Recent game runs"><span class="run-caption">—</span></div>
       </article>
 
       <article class="watch-row" id="mal-job" data-state="idle">
@@ -685,6 +707,7 @@
     <a href="https://github.com/yisonPylkita">GitHub</a>
     <a href="https://myanimelist.net/animelist/yisonPylkita">MyAnimeList</a>
     <a href="https://comix.li/u/3vlgr2">Comix</a>
+    <a href="https://infinitebacklog.net/users/yisonPylkita">Infinite Backlog</a>
   </footer>
 </main>
 
@@ -706,6 +729,22 @@
       lastId: "comix-last",
       runsId: "comix-runs",
       incidentId: "comix-incident"
+    },
+    games: {
+      title: "Game library archive",
+      shortName: "Game library",
+      failureTitle: "Game tracker failed.",
+      staleAfterMs: 36 * 60 * 60 * 1000,
+      workflowUrl: "https://github.com/yisonPylkita/mal-css/actions/workflows/track-games.yml",
+      metricKey: "games",
+      metricUnit: "games",
+      archiveCountId: "games-archive-count",
+      rowId: "games-job",
+      badgeId: "games-badge",
+      countId: "games-meta-count",
+      lastId: "games-last",
+      runsId: "games-runs",
+      incidentId: "games-incident"
     },
     mal: {
       title: "Anime list history",
@@ -863,7 +902,7 @@
   function renderStatus(payload, loadError) {
     const nowMs = Date.now();
     const jobs = payload && typeof payload.jobs === "object" && payload.jobs ? payload.jobs : {};
-    const views = ["comix", "mal"].map((key) => jobView(key, jobs[key], nowMs));
+    const views = Object.keys(JOBS).map((key) => jobView(key, jobs[key], nowMs));
     views.forEach(renderJob);
 
     if (loadError) {
@@ -876,7 +915,7 @@
     const stale = views.filter((view) => view.state === "stale");
     const unknown = views.filter((view) => view.state === "unknown");
     const reported = views.length - unknown.length;
-    const score = `${healthy.length} / 2 healthy`;
+    const score = `${healthy.length} / ${views.length} healthy`;
     const latestRun = views.map((view) => view.lastRun).filter(Boolean).sort((a, b) => b - a)[0] || null;
 
     if (reported === 0) {
@@ -904,7 +943,7 @@
 
     if (unknown.length > 0) {
       const first = unknown[0];
-      const title = unknown.length === 2 ? "Waiting for first report." : `Waiting for ${first.cfg.shortName.toLowerCase()} report.`;
+      const title = unknown.length === views.length ? "Waiting for first report." : `Waiting for ${first.cfg.shortName.toLowerCase()} report.`;
       const meta = latestRun ? `Last check · ${formatStamp(latestRun)}` : "Status feed is partially updated.";
       setPulse("warn", "!", title, meta, score, { label: "Workflow runs ↗", href: first.cfg.workflowUrl });
       return;
