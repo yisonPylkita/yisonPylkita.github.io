@@ -441,9 +441,14 @@
   const themeMemberPromises = new Map();
   const themeMemberKey = (id) => `puni-theme-members:${owner}:${library.size}:${id}`;
   const THEME_MAX_PAGES = 40;
+  const THEME_PROBE_ATTEMPTS = 4;
+  const THEME_PROBE_DELAYS = [200, 500, 1000];
+  const THEME_PROBE_WORKERS = 3;
+  const THEME_CHECK_FAILED_TEXT = 'Theme check failed. Close and reopen Filters to retry.';
   let themeMembershipFailed = false;
   let themeMatches = null;
   let themeCheckPromise = null;
+  let themeCheckFailed = false;
 
   const parseFilterState = (params = new URLSearchParams(location.search)) => {
     const state = {
@@ -1111,40 +1116,65 @@
     return TYPE_ORDER.filter((name) => (counts.get(name) || 0) > 0).map((name) => [name, name, counts.get(name)]);
   };
 
+  const themeResponseResult = (text) => {
+    const trimmed = text.trim();
+    if (!trimmed) return null;
+    try {
+      const data = JSON.parse(trimmed);
+      if (Array.isArray(data)) return data.length > 0;
+      if (Array.isArray(data?.items)) return data.items.length > 0;
+    } catch {
+      return null;
+    }
+    return null;
+  };
+
+  const cancelThemeReader = (reader) => {
+    try {
+      Promise.resolve(reader.cancel()).catch(() => {});
+    } catch {
+      return;
+    }
+  };
+
   const themeHasMatch = async (id) => {
     try {
       const response = await fetch(`/animelist/${user}/load.json?offset=0&status=7&genre=${id}`, { credentials: 'same-origin' });
-      if (!response.ok) return false;
+      if (!response.ok) return null;
       if (!response.body) {
         const text = await response.text();
-        return /"anime_id"/.test(text);
+        return themeResponseResult(text);
       }
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let text = '';
       while (text.length < 4096) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          text += decoder.decode();
+          return themeResponseResult(text);
+        }
         text += decoder.decode(value, { stream: true });
         if (/^\s*\[\s*\]|"items"\s*:\s*\[\s*\]/.test(text)) {
-          reader.cancel();
+          cancelThemeReader(reader);
           return false;
         }
         if (/^\s*\[\s*\{|"items"\s*:\s*\[\s*\{|"anime_id"/.test(text)) {
-          reader.cancel();
+          cancelThemeReader(reader);
           return true;
         }
       }
-      reader.cancel();
-      return /"anime_id"/.test(text);
+      cancelThemeReader(reader);
+      return themeResponseResult(text);
     } catch {
-      return false;
+      return null;
     }
   };
 
   const loadThemeMatches = async () => {
     if (themeMatches) return themeMatches;
     if (themeCheckPromise) return themeCheckPromise;
+    themeCheckFailed = false;
     themeCheckPromise = (async () => {
       const key = themeCacheKey();
       try {
@@ -1156,24 +1186,46 @@
       } catch {
         themeMatches = null;
       }
-      const ids = GENRES.Themes.map(([id]) => Number(id));
       const found = new Set();
-      let index = 0;
-      const worker = async () => {
-        while (index < ids.length) {
-          const id = ids[index++];
-          if (await themeHasMatch(id)) found.add(id);
-          if (panel.querySelector('.qa-step[data-step="filters"]')?.hidden === false) {
-            qfChecking.textContent = `Checking your themes… ${found.size} found`;
+      let pending = GENRES.Themes.map(([id]) => Number(id));
+      let failedIds = [];
+      for (let attempt = 0; attempt < THEME_PROBE_ATTEMPTS && pending.length; attempt += 1) {
+        const nextFailed = [];
+        let index = 0;
+        const worker = async () => {
+          while (index < pending.length) {
+            const id = pending[index++];
+            const result = await themeHasMatch(id);
+            if (result === true) found.add(id);
+            else if (result === null) nextFailed.push(id);
+            if (panel.querySelector('.qa-step[data-step="filters"]')?.hidden === false) {
+              qfChecking.textContent = `Checking your themes… ${found.size} found`;
+            }
           }
+        };
+        await Promise.all(Array.from({ length: Math.min(THEME_PROBE_WORKERS, pending.length) }, () => worker()));
+        failedIds = nextFailed;
+        pending = nextFailed;
+        if (pending.length && attempt < THEME_PROBE_ATTEMPTS - 1) {
+          await new Promise((resolve) => window.setTimeout(resolve, THEME_PROBE_DELAYS[attempt] || 0));
         }
-      };
-      await Promise.all(Array.from({ length: 4 }, () => worker()));
+      }
+      if (failedIds.length) {
+        themeMatches = null;
+        themeCheckFailed = true;
+        themeCheckPromise = null;
+        if (panel.querySelector('.qa-step[data-step="filters"]')?.hidden === false) {
+          qfThemeWrap.innerHTML = '';
+          qfChecking.hidden = false;
+          qfChecking.textContent = THEME_CHECK_FAILED_TEXT;
+        }
+        return null;
+      }
       themeMatches = found;
       try {
         sessionStorage.setItem(key, JSON.stringify([...found]));
       } catch {
-        themeMatches = found;
+        return themeMatches;
       }
       return themeMatches;
     })();
@@ -1300,7 +1352,7 @@
     if (!themeMatches) {
       qfThemeWrap.innerHTML = '';
       qfChecking.hidden = false;
-      qfChecking.textContent = 'Checking your themes…';
+      qfChecking.textContent = themeCheckFailed ? THEME_CHECK_FAILED_TEXT : 'Checking your themes…';
     } else {
       qfChecking.hidden = true;
       const selected = [...state.themes].map((id) => [id, catalogName(id)]);
@@ -1671,6 +1723,7 @@
 
   const openFilters = () => {
     filterDraft = cloneFilterState(filterState);
+    if (!themeMatches) themeCheckFailed = false;
     openShell(filterButton);
     panel.classList.remove('qa-panel-sort');
     panel.classList.add('qa-panel-filters');
