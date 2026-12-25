@@ -445,19 +445,22 @@
   let themeMatches = null;
   let themeCheckPromise = null;
 
-  const filterParams = new URLSearchParams(location.search);
-  const filterState = {
-    genres: new Set(),
-    themes: new Set(),
-    type: '',
-    adult: filterParams.get('adult') === '1'
+  const parseFilterState = (params = new URLSearchParams(location.search)) => {
+    const state = {
+      genres: new Set(),
+      themes: new Set(),
+      type: '',
+      adult: params.get('adult') === '1'
+    };
+    params.getAll('genre').map(Number).filter(Boolean).forEach((id) => {
+      if (themeIds.has(id)) state.themes.add(id);
+      else state.genres.add(id);
+    });
+    const typeParam = Number(params.get('type'));
+    state.type = Object.keys(TYPE_IDS).find((name) => TYPE_IDS[name] === typeParam) || '';
+    return state;
   };
-  filterParams.getAll('genre').map(Number).filter(Boolean).forEach((id) => {
-    if (themeIds.has(id)) filterState.themes.add(id);
-    else filterState.genres.add(id);
-  });
-  const typeParam = Number(filterParams.get('type'));
-  filterState.type = Object.keys(TYPE_IDS).find((name) => TYPE_IDS[name] === typeParam) || '';
+  const filterState = parseFilterState();
   let filterDraft = null;
   const cloneFilterState = (state) => ({
     genres: new Set(state.genres),
@@ -465,6 +468,15 @@
     type: state.type,
     adult: state.adult
   });
+  const syncFilterStateFromLocation = () => {
+    const parsed = parseFilterState();
+    filterState.genres.clear();
+    parsed.genres.forEach((id) => filterState.genres.add(id));
+    filterState.themes.clear();
+    parsed.themes.forEach((id) => filterState.themes.add(id));
+    filterState.type = parsed.type;
+    filterState.adult = parsed.adult;
+  };
   const hasActiveFilters = () => Boolean(filterState.genres.size || filterState.themes.size || filterState.type || filterState.adult);
 
   const visibleLibrary = (state = filterState) => [...library.values()].filter((entry) => state.adult || !entry.genres.includes(HENTAI_GENRE));
@@ -523,15 +535,18 @@
     episodes: 'Eps'
   };
   const sortStorageKey = `puni-clean-sort:${owner}`;
-  let sortState = { key: 'default', direction: 'desc' };
-  try {
-    const storedSort = JSON.parse(sessionStorage.getItem(sortStorageKey) || 'null');
-    if (storedSort && sortFields.some((field) => field.key === storedSort.key) && (storedSort.direction === 'asc' || storedSort.direction === 'desc')) {
-      sortState = { key: storedSort.key, direction: storedSort.direction };
+  const readStoredSort = () => {
+    try {
+      const storedSort = JSON.parse(sessionStorage.getItem(sortStorageKey) || 'null');
+      if (storedSort && sortFields.some((field) => field.key === storedSort.key) && (storedSort.direction === 'asc' || storedSort.direction === 'desc')) {
+        return { key: storedSort.key, direction: storedSort.direction };
+      }
+    } catch {
+      return { key: 'default', direction: 'desc' };
     }
-  } catch {
-    sortState = { key: 'default', direction: 'desc' };
-  }
+    return { key: 'default', direction: 'desc' };
+  };
+  let sortState = readStoredSort();
   let sortDraft = { ...sortState };
 
   let filterSummary = null;
@@ -581,12 +596,16 @@
     loadLibrary();
   };
 
-  const close = () => {
+  const resetPanelState = () => {
     filterDraft = null;
     backdrop.hidden = true;
     panel.hidden = true;
     document.documentElement.classList.remove('qa-locked');
     remoteAbort?.abort();
+  };
+
+  const close = () => {
+    resetPanelState();
     if (lastTrigger) lastTrigger.focus();
   };
 
@@ -982,6 +1001,8 @@
     [...filterState.genres, ...filterState.themes].forEach((id) => url.searchParams.append('genre', id));
     if (filterState.type) url.searchParams.set('type', TYPE_IDS[filterState.type]);
     if (filterState.adult) url.searchParams.set('adult', '1');
+    resetPanelState();
+    syncFilterStateFromLocation();
     location.href = url.href;
   };
 
@@ -1589,7 +1610,10 @@
   statusButtons.forEach((tab) => {
     tab.addEventListener('click', (event) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (!canClientSwitch()) return;
+      if (!canClientSwitch()) {
+        if (!panel.hidden || filterDraft) resetPanelState();
+        return;
+      }
       if (tab.classList.contains('on')) {
         event.preventDefault();
         window.scrollTo(0, 0);
@@ -1685,6 +1709,22 @@
     updateSortUi();
     updateFilterUi();
   };
+
+  const resyncRestoredPage = () => {
+    syncFilterStateFromLocation();
+    resetPanelState();
+    const storedSort = readStoredSort();
+    sortState.key = storedSort.key;
+    sortState.direction = storedSort.direction;
+    sortDraft = { ...sortState };
+    document.body.classList.toggle('show-adult', filterState.adult);
+    updateLibraryViews();
+  };
+
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    resyncRestoredPage();
+  });
 
   const filterSummaryBuild = () => {
     const row = document.querySelector('.list-status-title');
