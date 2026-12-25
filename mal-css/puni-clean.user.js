@@ -97,6 +97,7 @@
   let takeOverActive = false;
   let nativeRetired = false;
   let takeOverRun = 0;
+  let filteredViewRun = 0;
 
   const readLibraryCache = () => {
     try {
@@ -435,6 +436,11 @@
 
   const episodeCache = new Map();
   const themeCacheKey = () => `puni-themes:${owner}:${library.size}`;
+  const themeMemberCache = new Map();
+  const themeMemberPromises = new Map();
+  const themeMemberKey = (id) => `puni-theme-members:${owner}:${library.size}:${id}`;
+  const THEME_MAX_PAGES = 40;
+  let themeMembershipFailed = false;
   let themeMatches = null;
   let themeCheckPromise = null;
 
@@ -451,6 +457,7 @@
   });
   const typeParam = Number(filterParams.get('type'));
   filterState.type = Object.keys(TYPE_IDS).find((name) => TYPE_IDS[name] === typeParam) || '';
+  const hasActiveFilters = () => Boolean(filterState.genres.size || filterState.themes.size || filterState.type || filterState.adult);
 
   const visibleLibrary = () => [...library.values()].filter((entry) => filterState.adult || !entry.genres.includes(HENTAI_GENRE));
   const genreCountMap = () => {
@@ -982,6 +989,13 @@
   };
 
   const visibleTitles = () => {
+    if (canClientFilterView() && !themeMembershipFailed) {
+      const key = statusKeyFromCode(new URLSearchParams(location.search).get('status'));
+      const matched = filteredStatusEntries(key, filterThemeSets())
+        .filter(([, entry]) => filterState.adult || !entry.genres.includes(HENTAI_GENRE));
+      const total = matched.length;
+      return `${total} titles`;
+    }
     const count = document.querySelectorAll('.list-item:not(.local-hidden)').length;
     const items = (() => {
       try {
@@ -1121,6 +1135,114 @@
     })();
     return themeCheckPromise;
   };
+
+  const readThemeMembers = (id) => {
+    const key = themeMemberKey(id);
+    if (themeMemberCache.has(key)) return themeMemberCache.get(key);
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (!Array.isArray(cached)) return null;
+      const members = new Set(cached.map(Number).filter(Boolean));
+      themeMemberCache.set(key, members);
+      return members;
+    } catch {
+      return null;
+    }
+  };
+
+  const fetchThemeMembersPage = async (id, offset) => {
+    const url = `/animelist/${user}/load.json?offset=${offset}&status=7&genre=${id}`;
+    const once = async () => {
+      try {
+        const response = await fetch(url, { credentials: 'same-origin' });
+        if (!response.ok) return null;
+        const data = await response.json();
+        if (Array.isArray(data)) return data;
+        return Array.isArray(data?.items) ? data.items : null;
+      } catch {
+        return null;
+      }
+    };
+    const first = await once();
+    if (first !== null) return first;
+    return once();
+  };
+
+  const loadThemeMembers = async (id) => {
+    const cached = readThemeMembers(id);
+    if (cached) return cached;
+    const key = themeMemberKey(id);
+    if (themeMemberPromises.has(key)) return themeMemberPromises.get(key);
+    const promise = (async () => {
+      const members = new Set();
+      let offset = 0;
+      let complete = false;
+      for (let page = 0; page < THEME_MAX_PAGES; page += 1) {
+        const items = await fetchThemeMembersPage(id, offset);
+        if (items === null) return null;
+        items.forEach((item) => {
+          const animeId = Number(item?.anime_id);
+          if (animeId) members.add(animeId);
+        });
+        offset += items.length;
+        if (items.length < 300) {
+          complete = true;
+          break;
+        }
+      }
+      if (!complete) return null;
+      themeMemberCache.set(key, members);
+      try {
+        sessionStorage.setItem(key, JSON.stringify([...members]));
+      } catch {
+        return members;
+      }
+      return members;
+    })();
+    themeMemberPromises.set(key, promise);
+    try {
+      return await promise;
+    } finally {
+      themeMemberPromises.delete(key);
+    }
+  };
+
+  const loadSelectedThemeMembers = async () => {
+    const ids = [...filterState.themes];
+    const sets = new Map();
+    if (!ids.length) return { sets, failed: false };
+    const loaded = await Promise.all(ids.map(async (id) => [id, await loadThemeMembers(id)]));
+    let failed = false;
+    loaded.forEach(([id, members]) => {
+      if (members) sets.set(id, members);
+      else failed = true;
+    });
+    return { sets, failed };
+  };
+
+  const filterThemeSets = () => {
+    const sets = new Map();
+    filterState.themes.forEach((id) => {
+      const members = readThemeMembers(id);
+      if (members) sets.set(id, members);
+    });
+    return sets;
+  };
+
+  const entryMatchesFilters = (id, entry, themeSets) => {
+    if (filterState.type && entry.type !== filterState.type) return false;
+    if (!filterState.genres.size && !filterState.themes.size) return true;
+    for (const genreId of filterState.genres) {
+      if (entry.genres.includes(genreId)) return true;
+    }
+    for (const themeId of filterState.themes) {
+      if (themeSets.get(themeId)?.has(id)) return true;
+    }
+    return false;
+  };
+
+  const filteredStatusEntries = (key, themeSets = filterThemeSets()) => [...library.entries()]
+    .filter(([id, entry]) => (key === 'all' || entry.status === key) && entryMatchesFilters(id, entry, themeSets));
 
   const chipMarkup = (group, id, label, on, count) => `<button type="button" class="qf-chip${on ? ' is-on' : ''}" data-group="${group}" data-id="${esc(id)}" aria-pressed="${on}">${esc(label)}${count ? `<span class="qf-chip-count">${count}</span>` : ''}</button>`;
 
@@ -1296,12 +1418,20 @@
       return false;
     }
   };
+  const hasCustomOrder = () => {
+    const params = new URLSearchParams(location.search);
+    return params.has('order') || params.has('order2');
+  };
   const canClientSwitch = () => {
     if (!libraryReady || !library.size) return false;
-    if (filterState.genres.size || filterState.themes.size || filterState.type || filterState.adult) return false;
+    if (hasActiveFilters()) return false;
     if (hasServerQuery()) return false;
-    const params = new URLSearchParams(location.search);
-    return !params.has('order') && !params.has('order2');
+    return !hasCustomOrder();
+  };
+  const canClientFilterView = () => {
+    if (!libraryReady || !library.size) return false;
+    if (!hasActiveFilters()) return false;
+    return !hasCustomOrder();
   };
   const retireNativeLoader = () => {
     if (nativeRetired) return;
@@ -1355,16 +1485,41 @@
     if (!table || !takeOverActive) return;
     table.querySelectorAll('.list-item:not([data-puni-rendered])').forEach((item) => item.remove());
   };
-  const renderOwnerView = async (tab, key, push, scroll = false) => {
-    if (!canClientSwitch()) return false;
+  const ensureTakeOver = async (valid) => {
     const run = ++takeOverRun;
     if (!takeOverActive) {
       await waitForNativeSettle();
-      if (run !== takeOverRun || !canClientSwitch()) return false;
+      if (run !== takeOverRun || !valid()) return false;
       takeOverActive = true;
     }
+    return true;
+  };
+  const renderOwnerView = async (tab, key, push, scroll = false) => {
+    if (!canClientSwitch()) return false;
+    if (!await ensureTakeOver(canClientSwitch)) return false;
     const rendered = renderStatusView(tab, key, push, scroll);
     if (!rendered) takeOverActive = false;
+    return rendered;
+  };
+  const renderFilteredView = async () => {
+    if (!canClientFilterView()) return false;
+    const run = ++filteredViewRun;
+    themeMembershipFailed = false;
+    const { failed } = await loadSelectedThemeMembers();
+    if (run !== filteredViewRun || !canClientFilterView()) return false;
+    if (failed) {
+      themeMembershipFailed = true;
+      updateFilterUi();
+      return false;
+    }
+    const stillValid = () => run === filteredViewRun && canClientFilterView();
+    if (!await ensureTakeOver(stillValid)) return false;
+    if (!stillValid()) return false;
+    const key = statusKeyFromCode(new URLSearchParams(location.search).get('status'));
+    const tab = statusButtons.find((button) => statusTabKeys.get(button) === key) || null;
+    const rendered = renderStatusView(tab, key, false, false);
+    if (!rendered) takeOverActive = false;
+    else updateFilterUi();
     return rendered;
   };
   const cardMarkup = (id, entry) => {
@@ -1382,9 +1537,11 @@
     const previousScroll = window.scrollY;
     const header = table.querySelector('.list-table-header')?.parentElement?.cloneNode(true);
     const headerHtml = header ? header.outerHTML : '<tbody><tr class="list-table-header"><th class="header-title title">Anime Title</th></tr></tbody>';
-    const entries = key === 'all'
-      ? [...library.entries()]
-      : [...library.entries()].filter(([, entry]) => entry.status === key);
+    const entries = canClientFilterView()
+      ? filteredStatusEntries(key, filterThemeSets())
+      : key === 'all'
+        ? [...library.entries()]
+        : [...library.entries()].filter(([, entry]) => entry.status === key);
     table.innerHTML = headerHtml + entries.map(([id, entry]) => cardMarkup(id, entry)).join('');
     const heading = document.querySelector('.list-unit .list-status-title .text');
     if (heading) heading.textContent = statusHeadings[key] || statusHeadings.all;
@@ -1492,6 +1649,10 @@
       const key = statusKeyFromCode(new URLSearchParams(location.search).get('status'));
       const tab = statusButtons.find((button) => statusTabKeys.get(button) === key) || null;
       renderOwnerView(tab, key, false, false);
+    } else if (canClientFilterView()) {
+      renderFilteredView().then((rendered) => {
+        if (!rendered && !takeOverActive) applySort();
+      });
     } else {
       applySort();
     }
