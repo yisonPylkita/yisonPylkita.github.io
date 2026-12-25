@@ -544,7 +544,14 @@
     try {
       const storedSort = JSON.parse(sessionStorage.getItem(sortStorageKey) || 'null');
       if (storedSort && sortFields.some((field) => field.key === storedSort.key) && (storedSort.direction === 'asc' || storedSort.direction === 'desc')) {
-        return { key: storedSort.key, direction: storedSort.direction };
+        const normalized = { key: storedSort.key, direction: storedSort.key === 'default' ? 'desc' : storedSort.direction };
+        if (storedSort.key === 'default' && storedSort.direction !== normalized.direction) {
+          try {
+            sessionStorage.setItem(sortStorageKey, JSON.stringify(normalized));
+          } catch {
+          }
+        }
+        return normalized;
       }
     } catch {
       return { key: 'default', direction: 'desc' };
@@ -1410,7 +1417,7 @@
         const key = chip.dataset.sortField;
         sortDraft = {
           key,
-          direction: key === 'default' ? sortDraft.direction : (sortDefaults[key] || 'desc')
+          direction: key === 'default' ? 'desc' : (sortDefaults[key] || 'desc')
         };
         renderSortChips();
       });
@@ -1694,7 +1701,7 @@
 
   const commitSort = () => {
     sortState.key = sortDraft.key;
-    sortState.direction = sortDraft.direction;
+    sortState.direction = sortDraft.key === 'default' ? 'desc' : sortDraft.direction;
     persistSortState();
     applySort();
     updateSortUi();
