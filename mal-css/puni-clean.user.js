@@ -1055,7 +1055,7 @@
     })();
     const visible = items.filter((item) => filterState.adult || !(item.genres || []).some((genre) => Number(genre.id) === HENTAI_GENRE));
     const total = visible.length || count;
-    return `${total}${total >= 300 ? '+' : ''} titles`;
+    return `${total}${total > 300 ? '+' : ''} titles`;
   };
 
   const updateStatusCounts = () => {
