@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Wojtek MyAnimeList admin
 // @namespace    https://github.com/yisonPylkita/mal-css
-// @version      2.4.4
+// @version      2.4.5
 // @description  Search and add anime from your list or MAL, with collection filters and status counts.
 // @match        https://myanimelist.net/animelist/*
 // @run-at       document-end
@@ -93,6 +93,10 @@
   const libraryCacheKey = `puni-library:${owner}`;
   const libraryCacheTtl = 5 * 60 * 1000;
   let libraryCacheSavedAt = 0;
+  let tableObserver = null;
+  let takeOverActive = false;
+  let nativeRetired = false;
+  let takeOverRun = 0;
 
   const readLibraryCache = () => {
     try {
@@ -1257,6 +1261,7 @@
     }
     if (items.every((item, index) => item === currentOrder[index])) return;
     items.forEach((item) => table.append(item));
+    tableObserver?.takeRecords();
   };
 
   const updateSortUi = () => {
@@ -1283,11 +1288,84 @@
     const status = statuses.find((item) => String(item.code) === String(code));
     return status ? status.key : 'all';
   };
+  const hasServerQuery = () => {
+    try {
+      const query = JSON.parse(body.dataset.query || '{}');
+      return Object.keys(query).some((key) => key !== 'status');
+    } catch {
+      return false;
+    }
+  };
   const canClientSwitch = () => {
     if (!libraryReady || !library.size) return false;
     if (filterState.genres.size || filterState.themes.size || filterState.type || filterState.adult) return false;
+    if (hasServerQuery()) return false;
     const params = new URLSearchParams(location.search);
     return !params.has('order') && !params.has('order2');
+  };
+  const retireNativeLoader = () => {
+    if (nativeRetired) return;
+    nativeRetired = true;
+    const vue = document.querySelector('.list-table')?.__vue__;
+    if (vue && typeof vue.loadItems === 'function') vue.loadItems = () => {};
+    if (window.jQuery && typeof window.jQuery._data === 'function') {
+      const handlers = window.jQuery._data(window, 'events')?.scroll || [];
+      handlers
+        .filter((entry) => /load\.json/.test(String(entry.handler || '')))
+        .forEach((entry) => window.jQuery(window).off('scroll', entry.handler));
+    }
+  };
+  const waitForNativeSettle = () => new Promise((resolve) => {
+    const table = document.querySelector('.list-table');
+    if (!table) {
+      resolve(false);
+      return;
+    }
+    let expected = 0;
+    try {
+      expected = JSON.parse(table.dataset.items || '[]').length;
+    } catch {
+      expected = 0;
+    }
+    const started = Date.now();
+    const check = () => {
+      const vue = table.__vue__;
+      if (!vue) {
+        if (Date.now() - started > 1000) {
+          retireNativeLoader();
+          resolve(false);
+        } else {
+          window.setTimeout(check, 30);
+        }
+        return;
+      }
+      retireNativeLoader();
+      const count = Number(vue.items?.length) || 0;
+      const rendered = table.querySelectorAll('.list-item').length;
+      if ((count >= expected && rendered >= expected) || Date.now() - started > 1000) {
+        resolve(true);
+      } else {
+        window.setTimeout(check, 30);
+      }
+    };
+    check();
+  });
+  const cleanupForeignRows = () => {
+    const table = document.querySelector('.list-table');
+    if (!table || !takeOverActive) return;
+    table.querySelectorAll('.list-item:not([data-puni-rendered])').forEach((item) => item.remove());
+  };
+  const renderOwnerView = async (tab, key, push, scroll = false) => {
+    if (!canClientSwitch()) return false;
+    const run = ++takeOverRun;
+    if (!takeOverActive) {
+      await waitForNativeSettle();
+      if (run !== takeOverRun || !canClientSwitch()) return false;
+      takeOverActive = true;
+    }
+    const rendered = renderStatusView(tab, key, push, scroll);
+    if (!rendered) takeOverActive = false;
+    return rendered;
   };
   const cardMarkup = (id, entry) => {
     const title = esc(entry.title);
@@ -1296,11 +1374,12 @@
     const progress = entry.total ? `${entry.watched} / ${entry.total}` : (entry.watched ? String(entry.watched) : '—');
     const href = esc(entry.url || `/anime/${id}/`);
     const adultClass = entry.genres.includes(HENTAI_GENRE) ? ' adult-entry' : '';
-    return `<tbody class="list-item${adultClass}" data-status="${entry.status}"><tr class="list-table-data"><td class="data status ${entry.status}"></td><td class="data image"><a href="${href}" class="link sort"><img src="${image}" alt="${title}" class="hover-info image" loading="lazy" decoding="async"></a></td><td class="data title clearfix"><a href="${href}" class="link sort">${title}</a></td><td class="data type">${type}</td><td class="data progress"><div class="progress-${id}"><span class="link">${esc(progress)}</span></div></td></tr></tbody>`;
+    return `<tbody class="list-item${adultClass}" data-puni-rendered="1" data-status="${entry.status}"><tr class="list-table-data"><td class="data status ${entry.status}"></td><td class="data image"><a href="${href}" class="link sort"><img src="${image}" alt="${title}" class="hover-info image" loading="lazy" decoding="async"></a></td><td class="data title clearfix"><a href="${href}" class="link sort">${title}</a></td><td class="data type">${type}</td><td class="data progress"><div class="progress-${id}"><span class="link">${esc(progress)}</span></div></td></tr></tbody>`;
   };
-  const renderStatusView = (tab, key, push) => {
+  const renderStatusView = (tab, key, push, scroll = true) => {
     const table = document.querySelector('.list-table');
     if (!table) return false;
+    const previousScroll = window.scrollY;
     const header = table.querySelector('.list-table-header')?.parentElement?.cloneNode(true);
     const headerHtml = header ? header.outerHTML : '<tbody><tr class="list-table-header"><th class="header-title title">Anime Title</th></tr></tbody>';
     const entries = key === 'all'
@@ -1322,7 +1401,8 @@
     }
     applySort();
     updateSortUi();
-    window.scrollTo(0, 0);
+    if (scroll) window.scrollTo(0, 0);
+    else window.scrollTo(0, previousScroll);
     return true;
   };
   statusButtons.forEach((tab) => {
@@ -1337,14 +1417,14 @@
       const key = statusTabKeys.get(tab);
       if (!key) return;
       event.preventDefault();
-      renderStatusView(tab, key, true);
+      renderOwnerView(tab, key, true, true);
     });
   });
   window.addEventListener('popstate', () => {
     if (!canClientSwitch()) return;
     const key = statusKeyFromCode(new URLSearchParams(location.search).get('status'));
     const tab = statusButtons.find((item) => statusTabKeys.get(item) === key);
-    if (tab) renderStatusView(tab, key, false);
+    if (tab) renderOwnerView(tab, key, false, true);
   });
 
   const persistSortState = () => {
@@ -1408,7 +1488,13 @@
       }
       if (steps.find((step) => step.dataset.step === 'filters')?.hidden === false) renderFilterChips();
     }
-    applySort();
+    if (canClientSwitch()) {
+      const key = statusKeyFromCode(new URLSearchParams(location.search).get('status'));
+      const tab = statusButtons.find((button) => statusTabKeys.get(button) === key) || null;
+      renderOwnerView(tab, key, false, false);
+    } else {
+      applySort();
+    }
     updateSortUi();
     updateFilterUi();
   };
@@ -1548,8 +1634,16 @@
     const table = document.querySelector('.list-table');
     if (table) {
       markAdultEntries();
-      const observer = new MutationObserver(markAdultEntries);
-      observer.observe(table, { childList: true, subtree: true });
+      tableObserver = new MutationObserver((records) => {
+        markAdultEntries();
+        if (takeOverActive) {
+          cleanupForeignRows();
+          return;
+        }
+        const added = records.some((record) => [...record.addedNodes].some((node) => node.nodeType === 1 && (node.matches('.list-item') || Boolean(node.querySelector('.list-item')))));
+        if (added && sortState.key !== 'default') applySort();
+      });
+      tableObserver.observe(table, { childList: true, subtree: true });
     }
   };
 
