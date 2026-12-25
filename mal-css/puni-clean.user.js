@@ -46,6 +46,7 @@
   };
   const TYPE_IDS = { TV: 1, OVA: 2, Movie: 3, Special: 4, ONA: 5, Music: 6 };
   const TYPE_ORDER = ['TV', 'Movie', 'OVA', 'ONA', 'Special'];
+  const typeCategory = (type) => (type === 'TV Special' ? 'Special' : type);
 
   const nameById = new Map();
   [...GENRES.Genres, ...GENRES.Demographics, ...GENRES.Themes].forEach(([id, name]) => nameById.set(Number(id), name));
@@ -468,7 +469,7 @@
   const typeCountMap = () => {
     const counts = new Map();
     visibleLibrary().forEach((entry) => {
-      const name = entry.type === 'TV Special' ? 'Special' : entry.type;
+      const name = typeCategory(entry.type);
       if (TYPE_IDS[name]) counts.set(name, (counts.get(name) || 0) + 1);
     });
     return counts;
@@ -1230,7 +1231,7 @@
   };
 
   const entryMatchesFilters = (id, entry, themeSets) => {
-    if (filterState.type && entry.type !== filterState.type) return false;
+    if (filterState.type && typeCategory(entry.type) !== filterState.type) return false;
     if (!filterState.genres.size && !filterState.themes.size) return true;
     for (const genreId of filterState.genres) {
       if (entry.genres.includes(genreId)) return true;
