@@ -1043,7 +1043,7 @@
       const matched = filteredStatusEntries(key, filterThemeSets())
         .filter(([, entry]) => filterState.adult || !entry.genres.includes(HENTAI_GENRE));
       const total = matched.length;
-      return `${total} titles`;
+      return `${total} ${total === 1 ? 'title' : 'titles'}`;
     }
     const count = document.querySelectorAll('.list-item:not(.local-hidden)').length;
     const items = (() => {
@@ -1055,7 +1055,7 @@
     })();
     const visible = items.filter((item) => filterState.adult || !(item.genres || []).some((genre) => Number(genre.id) === HENTAI_GENRE));
     const total = visible.length || count;
-    return `${total}${total > 300 ? '+' : ''} titles`;
+    return `${total}${total > 300 ? '+' : ''} ${total === 1 ? 'title' : 'titles'}`;
   };
 
   const updateStatusCounts = () => {
