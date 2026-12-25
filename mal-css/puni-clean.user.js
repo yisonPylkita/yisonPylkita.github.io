@@ -458,17 +458,24 @@
   });
   const typeParam = Number(filterParams.get('type'));
   filterState.type = Object.keys(TYPE_IDS).find((name) => TYPE_IDS[name] === typeParam) || '';
+  let filterDraft = null;
+  const cloneFilterState = (state) => ({
+    genres: new Set(state.genres),
+    themes: new Set(state.themes),
+    type: state.type,
+    adult: state.adult
+  });
   const hasActiveFilters = () => Boolean(filterState.genres.size || filterState.themes.size || filterState.type || filterState.adult);
 
-  const visibleLibrary = () => [...library.values()].filter((entry) => filterState.adult || !entry.genres.includes(HENTAI_GENRE));
-  const genreCountMap = () => {
+  const visibleLibrary = (state = filterState) => [...library.values()].filter((entry) => state.adult || !entry.genres.includes(HENTAI_GENRE));
+  const genreCountMap = (state = filterState) => {
     const counts = new Map();
-    visibleLibrary().forEach((entry) => entry.genres.forEach((id) => counts.set(id, (counts.get(id) || 0) + 1)));
+    visibleLibrary(state).forEach((entry) => entry.genres.forEach((id) => counts.set(id, (counts.get(id) || 0) + 1)));
     return counts;
   };
-  const typeCountMap = () => {
+  const typeCountMap = (state = filterState) => {
     const counts = new Map();
-    visibleLibrary().forEach((entry) => {
+    visibleLibrary(state).forEach((entry) => {
       const name = typeCategory(entry.type);
       if (TYPE_IDS[name]) counts.set(name, (counts.get(name) || 0) + 1);
     });
@@ -560,6 +567,7 @@
   };
 
   const openSearch = (q = '') => {
+    filterDraft = null;
     openShell(searchButton);
     setSearchMode();
     input.value = q;
@@ -574,6 +582,7 @@
   };
 
   const close = () => {
+    filterDraft = null;
     backdrop.hidden = true;
     panel.hidden = true;
     document.documentElement.classList.remove('qa-locked');
@@ -976,6 +985,19 @@
     location.href = url.href;
   };
 
+  const commitFilterDraft = () => {
+    if (filterDraft) {
+      filterState.genres.clear();
+      filterState.themes.clear();
+      filterDraft.genres.forEach((id) => filterState.genres.add(id));
+      filterDraft.themes.forEach((id) => filterState.themes.add(id));
+      filterState.type = filterDraft.type;
+      filterState.adult = filterDraft.adult;
+      filterDraft = null;
+    }
+    applyFilterState();
+  };
+
   const updateStatusTabs = () => {
     [...document.querySelectorAll('.status-button')].forEach((tab) => {
       const url = new URL(tab.href, location.origin);
@@ -1053,18 +1075,18 @@
     updateStatusCounts();
   };
 
-  const presentGenres = () => {
-    const counts = genreCountMap();
+  const presentGenres = (state = filterState) => {
+    const counts = genreCountMap(state);
     return GENRES.Genres.filter(([id]) => (counts.get(Number(id)) || 0) > 0).map(([id, name]) => [Number(id), name, counts.get(Number(id))]);
   };
 
-  const presentDemographics = () => {
-    const counts = genreCountMap();
+  const presentDemographics = (state = filterState) => {
+    const counts = genreCountMap(state);
     return GENRES.Demographics.filter(([id]) => (counts.get(Number(id)) || 0) > 0).map(([id, name]) => [Number(id), name, counts.get(Number(id))]);
   };
 
-  const presentTypes = () => {
-    const counts = typeCountMap();
+  const presentTypes = (state = filterState) => {
+    const counts = typeCountMap(state);
     return TYPE_ORDER.filter((name) => (counts.get(name) || 0) > 0).map((name) => [name, name, counts.get(name)]);
   };
 
@@ -1248,10 +1270,11 @@
   const chipMarkup = (group, id, label, on, count) => `<button type="button" class="qf-chip${on ? ' is-on' : ''}" data-group="${group}" data-id="${esc(id)}" aria-pressed="${on}">${esc(label)}${count ? `<span class="qf-chip-count">${count}</span>` : ''}</button>`;
 
   const renderFilterChips = () => {
-    qfGenreWrap.innerHTML = presentGenres().map(([id, name, count]) => chipMarkup('genres', id, name, filterState.genres.has(id), count)).join('');
-    qfDemoWrap.innerHTML = presentDemographics().map(([id, name, count]) => chipMarkup('genres', id, name, filterState.genres.has(id), count)).join('');
-    qfTypeWrap.innerHTML = presentTypes().map(([id, name, count]) => chipMarkup('type', id, name, filterState.type === id, count)).join('');
-    qfVisibilityWrap.innerHTML = chipMarkup('adult', 'adult', 'Include 18+ entries', filterState.adult);
+    const state = filterDraft || filterState;
+    qfGenreWrap.innerHTML = presentGenres(state).map(([id, name, count]) => chipMarkup('genres', id, name, state.genres.has(id), count)).join('');
+    qfDemoWrap.innerHTML = presentDemographics(state).map(([id, name, count]) => chipMarkup('genres', id, name, state.genres.has(id), count)).join('');
+    qfTypeWrap.innerHTML = presentTypes(state).map(([id, name, count]) => chipMarkup('type', id, name, state.type === id, count)).join('');
+    qfVisibilityWrap.innerHTML = chipMarkup('adult', 'adult', 'Include 18+ entries', state.adult);
     const themes = themeMatches ? GENRES.Themes.filter(([id]) => themeMatches.has(Number(id))) : [];
     if (!themeMatches) {
       qfThemeWrap.innerHTML = '';
@@ -1259,37 +1282,37 @@
       qfChecking.textContent = 'Checking your themes…';
     } else {
       qfChecking.hidden = true;
-      const selected = [...filterState.themes].map((id) => [id, catalogName(id)]);
+      const selected = [...state.themes].map((id) => [id, catalogName(id)]);
       const all = [...themes, ...selected.filter(([id]) => !themes.some(([themeId]) => Number(themeId) === id))];
-      qfThemeWrap.innerHTML = all.map(([id, name]) => chipMarkup('themes', id, name, filterState.themes.has(Number(id)))).join('');
+      qfThemeWrap.innerHTML = all.map(([id, name]) => chipMarkup('themes', id, name, state.themes.has(Number(id)))).join('');
     }
     panel.querySelectorAll('.qa-step[data-step="filters"] .qf-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
+        if (!filterDraft) return;
         const group = chip.dataset.group;
         const id = chip.dataset.id;
         if (group === 'genres') {
           const numeric = Number(id);
-          if (filterState.genres.has(numeric)) filterState.genres.delete(numeric);
-          else filterState.genres.add(numeric);
+          if (filterDraft.genres.has(numeric)) filterDraft.genres.delete(numeric);
+          else filterDraft.genres.add(numeric);
           chip.classList.toggle('is-on');
           chip.setAttribute('aria-pressed', String(chip.classList.contains('is-on')));
         } else if (group === 'themes') {
           const numeric = Number(id);
-          if (filterState.themes.has(numeric)) filterState.themes.delete(numeric);
-          else filterState.themes.add(numeric);
+          if (filterDraft.themes.has(numeric)) filterDraft.themes.delete(numeric);
+          else filterDraft.themes.add(numeric);
           chip.classList.toggle('is-on');
           chip.setAttribute('aria-pressed', String(chip.classList.contains('is-on')));
         } else if (group === 'type') {
-          const was = filterState.type === id;
-          filterState.type = was ? '' : id;
+          const was = filterDraft.type === id;
+          filterDraft.type = was ? '' : id;
           qfTypeWrap.querySelectorAll('.qf-chip').forEach((other) => {
-            const on = filterState.type === other.dataset.id;
+            const on = filterDraft.type === other.dataset.id;
             other.classList.toggle('is-on', on);
             other.setAttribute('aria-pressed', String(on));
           });
         } else if (group === 'adult') {
-          filterState.adult = !filterState.adult;
-          updateStatusCounts();
+          filterDraft.adult = !filterDraft.adult;
           renderFilterChips();
           panel.querySelector('.qa-step[data-step="filters"] .qf-chip[data-group="adult"]')?.focus();
           return;
@@ -1608,6 +1631,7 @@
   };
 
   const openSort = () => {
+    filterDraft = null;
     sortDraft = { ...sortState };
     openShell(sortButton);
     panel.classList.remove('qa-panel-filters');
@@ -1622,6 +1646,7 @@
   };
 
   const openFilters = () => {
+    filterDraft = cloneFilterState(filterState);
     openShell(filterButton);
     panel.classList.remove('qa-panel-sort');
     panel.classList.add('qa-panel-filters');
@@ -1697,12 +1722,13 @@
     showStep('search');
     results.scrollTop = searchScroll;
   });
-  qfApply.addEventListener('click', applyFilterState);
+  qfApply.addEventListener('click', commitFilterDraft);
   qfClear.addEventListener('click', () => {
     filterState.genres.clear();
     filterState.themes.clear();
     filterState.type = '';
     filterState.adult = false;
+    filterDraft = null;
     applyFilterState();
   });
 
