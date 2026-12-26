@@ -1350,6 +1350,10 @@
   const chipMarkup = (group, id, label, on, count) => `<button type="button" class="qf-chip${on ? ' is-on' : ''}" data-group="${group}" data-id="${esc(id)}" aria-pressed="${on}">${esc(label)}${count ? `<span class="qf-chip-count">${count}</span>` : ''}</button>`;
 
   const renderFilterChips = () => {
+    const active = document.activeElement;
+    const activeChip = active instanceof Element ? active.closest('.qa-step[data-step="filters"] .qf-chip') : null;
+    const activeGroup = activeChip?.dataset.group;
+    const activeId = activeChip?.dataset.id;
     const state = filterDraft || filterState;
     qfGenreWrap.innerHTML = presentGenres(state).map(([id, name, count]) => chipMarkup('genres', id, name, state.genres.has(id), count)).join('');
     qfDemoWrap.innerHTML = presentDemographics(state).map(([id, name, count]) => chipMarkup('genres', id, name, state.genres.has(id), count)).join('');
@@ -1399,12 +1403,21 @@
         }
       });
     });
+    if (activeGroup !== undefined && activeId !== undefined) {
+      const target = [...panel.querySelectorAll('.qa-step[data-step="filters"] .qf-chip')]
+        .find((chip) => chip.dataset.group === activeGroup && chip.dataset.id === activeId);
+      if (target) target.focus();
+    }
   };
 
   const sortChip = (group, key, label, on, disabled = false) =>
     `<button type="button" class="qf-chip${on ? ' is-on' : ''}" data-${group}="${esc(key)}" aria-pressed="${on}"${disabled ? ' disabled' : ''}>${esc(label)}</button>`;
 
   const renderSortChips = () => {
+    const active = document.activeElement;
+    const activeChip = active instanceof Element ? active.closest('.qf-chip') : null;
+    const activeField = activeChip && qsFieldWrap.contains(activeChip) ? activeChip.dataset.sortField : undefined;
+    const activeDirection = activeChip && qsDirectionWrap.contains(activeChip) ? activeChip.dataset.sortDirection : undefined;
     qsFieldWrap.innerHTML = sortFields
       .map((field) => sortChip('sort-field', field.key, field.label, sortDraft.key === field.key))
       .join('');
@@ -1429,6 +1442,13 @@
         renderSortChips();
       });
     });
+    if (activeField !== undefined) {
+      const target = [...qsFieldWrap.querySelectorAll('.qf-chip')].find((chip) => chip.dataset.sortField === activeField);
+      if (target) target.focus();
+    } else if (activeDirection !== undefined) {
+      const target = [...qsDirectionWrap.querySelectorAll('.qf-chip')].find((chip) => chip.dataset.sortDirection === activeDirection);
+      if (target) target.focus();
+    }
   };
 
   const sortEntryValue = (entry, key) => {
