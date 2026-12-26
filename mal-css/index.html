@@ -109,6 +109,11 @@
     text-transform: uppercase;
   }
 
+  .button.is-update {
+    background: var(--accent);
+    box-shadow: 3px 3px 0 var(--teal);
+  }
+
   .button:hover,
   .button:focus-visible {
     background: var(--ink);
@@ -133,6 +138,76 @@
     font-size: 9px;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+  }
+
+  .version-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 12px 14px;
+    background: rgba(34, 31, 26, 0.04);
+    border: 2px solid var(--ink);
+    border-left-width: 8px;
+  }
+
+  .status-mark {
+    width: 10px;
+    height: 10px;
+    flex: 0 0 auto;
+    margin-top: 4px;
+    background: var(--dim);
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+  }
+
+  .status-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .status-title {
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.35;
+  }
+
+  .status-detail {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  .version-status[data-state="current"] {
+    background: rgba(46, 120, 101, 0.09);
+    border-left-color: var(--teal);
+  }
+
+  .version-status[data-state="current"] .status-mark,
+  .version-status[data-state="newer"] .status-mark {
+    background: var(--teal);
+  }
+
+  .version-status[data-state="newer"] {
+    border-left-color: var(--teal);
+  }
+
+  .version-status[data-state="update"] {
+    background: rgba(217, 84, 59, 0.1);
+    border-left-color: var(--accent);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  .version-status[data-state="update"] .status-mark,
+  .version-status[data-state="error"] .status-mark {
+    background: var(--accent);
+  }
+
+  .version-status[data-state="error"] {
+    border-left-color: var(--accent);
   }
 
   h2 {
@@ -248,6 +323,15 @@
     .button {
       width: 100%;
     }
+
+    .version-status {
+      gap: 10px;
+      padding: 11px 12px;
+    }
+
+    .status-title {
+      font-size: 13px;
+    }
   }
 </style>
 </head>
@@ -263,9 +347,16 @@
 
   <section class="card">
     <div class="actions">
-      <a class="button" href="https://raw.githubusercontent.com/yisonPylkita/yisonPylkita.github.io/main/mal-css/puni-clean.user.js?v=2.4.4">Install / update userscript</a>
+      <a class="button" id="install-button" href="https://raw.githubusercontent.com/yisonPylkita/yisonPylkita.github.io/main/mal-css/puni-clean.user.js?v=2.4.6">Install / update userscript</a>
       <a class="button secondary" href="https://myanimelist.net/animelist/yisonPylkita">Open the list</a>
-      <span class="version">Version 2.4.4</span>
+      <span class="version" id="version-label">Version 2.4.6</span>
+    </div>
+    <div class="version-status" id="version-status" role="status" aria-live="polite" aria-atomic="true" data-state="unknown">
+      <span class="status-mark" aria-hidden="true"></span>
+      <span class="status-copy">
+        <strong class="status-title" id="version-status-title">Installed version not detected</strong>
+        <span class="status-detail" id="version-status-detail">If the userscript is installed, click Install / update once to enable automatic version checks.</span>
+      </span>
     </div>
   </section>
 
@@ -318,5 +409,123 @@
     Puni Clean &middot; <a href="https://github.com/yisonPylkita/mal-css">source</a>
   </footer>
 </main>
+<script>
+(() => {
+  const FALLBACK_VERSION = '2.4.6';
+  const installButton = document.getElementById('install-button');
+  const versionLabel = document.getElementById('version-label');
+  const statusBox = document.getElementById('version-status');
+  const statusTitle = document.getElementById('version-status-title');
+  const statusDetail = document.getElementById('version-status-detail');
+  const installBase = installButton.getAttribute('href').split('?')[0];
+  let latestVersion = FALLBACK_VERSION;
+  let latestFailed = false;
+  let installedVersion = '';
+
+  const normalizeVersion = (value) => (typeof value === 'string' ? value.trim() : '');
+
+  const parseVersion = (value) => {
+    const match = normalizeVersion(value).match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+    if (!match) return null;
+    return [Number(match[1]), Number(match[2] || 0), Number(match[3] || 0)];
+  };
+
+  const compareVersions = (left, right) => {
+    const a = parseVersion(left);
+    const b = parseVersion(right);
+    if (!a || !b) return null;
+    for (let index = 0; index < 3; index += 1) {
+      if (a[index] !== b[index]) return a[index] < b[index] ? -1 : 1;
+    }
+    return 0;
+  };
+
+  const render = () => {
+    const hasInstalled = Boolean(installedVersion);
+    const comparison = hasInstalled && !latestFailed ? compareVersions(installedVersion, latestVersion) : null;
+    let state = 'unknown';
+    let title = 'Installed version not detected';
+    let detail = 'If the userscript is installed, click Install / update once to enable automatic version checks.';
+    let buttonLabel = 'Install / update userscript';
+    let showUpdate = false;
+
+    if (latestFailed) {
+      state = 'error';
+      title = 'Latest version could not be checked';
+      detail = hasInstalled
+        ? `Installed ${installedVersion} · latest version unavailable. Click Install / update to refresh the userscript.`
+        : 'Installed version not detected · latest version unavailable. Click Install / update once to install or refresh the userscript.';
+    } else if (hasInstalled) {
+      if (comparison === 0) {
+        state = 'current';
+        title = 'Userscript is up to date';
+        detail = `Installed ${installedVersion} · latest ${latestVersion}`;
+      } else if (comparison === null) {
+        title = 'Installed version detected';
+        detail = `Installed ${installedVersion} · latest ${latestVersion}`;
+      } else if (comparison < 0) {
+        state = 'update';
+        title = 'Update available';
+        detail = `Installed ${installedVersion} · latest ${latestVersion}`;
+        buttonLabel = 'Update userscript';
+        showUpdate = true;
+      } else {
+        state = 'newer';
+        title = 'Installed version is newer than published';
+        detail = `Installed ${installedVersion} · latest ${latestVersion}`;
+      }
+    }
+
+    statusBox.dataset.state = state;
+    statusTitle.textContent = title;
+    statusDetail.textContent = detail;
+    installButton.textContent = buttonLabel;
+    installButton.classList.toggle('is-update', showUpdate);
+    const shownLatest = latestFailed ? FALLBACK_VERSION : latestVersion;
+    versionLabel.textContent = `Version ${shownLatest}`;
+    installButton.setAttribute('href', `${installBase}?v=${encodeURIComponent(shownLatest)}`);
+  };
+
+  const applyInstalled = (value) => {
+    const version = normalizeVersion(value);
+    if (!version || version === installedVersion) return;
+    installedVersion = version;
+    render();
+  };
+
+  const readInstalled = () => {
+    applyInstalled(document.documentElement.dataset.puniCleanVersion);
+    applyInstalled(window.__puniCleanUserscriptVersion);
+  };
+
+  const fetchLatest = async () => {
+    try {
+      const response = await fetch(`puni-clean.user.js?t=${Date.now()}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error('request failed');
+      const text = await response.text();
+      const match = text.match(/^\/\/\s*@version\s+(\S+)\s*$/m);
+      if (!match) throw new Error('version missing');
+      latestVersion = match[1];
+      latestFailed = false;
+    } catch {
+      latestFailed = true;
+    }
+    render();
+  };
+
+  window.addEventListener('puni-clean:version', (event) => {
+    applyInstalled(event.detail && event.detail.version);
+  });
+
+  render();
+  readInstalled();
+  document.addEventListener('DOMContentLoaded', readInstalled);
+  window.addEventListener('load', readInstalled);
+  window.setTimeout(readInstalled, 0);
+  window.setTimeout(readInstalled, 300);
+  window.setTimeout(readInstalled, 1200);
+  fetchLatest();
+})();
+</script>
 </body>
 </html>
