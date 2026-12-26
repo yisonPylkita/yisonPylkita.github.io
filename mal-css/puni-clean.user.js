@@ -1690,6 +1690,10 @@
     else window.scrollTo(0, previousScroll);
     return true;
   };
+  const resetViewScroll = () => {
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => window.scrollTo(0, 0));
+  };
   statusButtons.forEach((tab) => {
     tab.addEventListener('click', (event) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -1712,7 +1716,10 @@
     if (!canClientSwitch()) return;
     const key = statusKeyFromCode(new URLSearchParams(location.search).get('status'));
     const tab = statusButtons.find((item) => statusTabKeys.get(item) === key);
-    if (tab) renderOwnerView(tab, key, false, true);
+    if (!tab) return;
+    renderOwnerView(tab, key, false, true).then((rendered) => {
+      if (rendered) resetViewScroll();
+    });
   });
 
   const persistSortState = () => {
@@ -1779,12 +1786,13 @@
       }
       if (steps.find((step) => step.dataset.step === 'filters')?.hidden === false) renderFilterChips();
     }
+    let view;
     if (canClientSwitch()) {
       const key = statusKeyFromCode(new URLSearchParams(location.search).get('status'));
       const tab = statusButtons.find((button) => statusTabKeys.get(button) === key) || null;
-      renderOwnerView(tab, key, false, false);
+      view = renderOwnerView(tab, key, false, false);
     } else if (canClientFilterView()) {
-      renderFilteredView().then((rendered) => {
+      view = renderFilteredView().then((rendered) => {
         if (!rendered && !takeOverActive) applySort();
       });
     } else {
@@ -1792,6 +1800,7 @@
     }
     updateSortUi();
     updateFilterUi();
+    return view;
   };
 
   const resyncRestoredPage = () => {
@@ -1802,7 +1811,9 @@
     sortState.direction = storedSort.direction;
     sortDraft = { ...sortState };
     document.body.classList.toggle('show-adult', filterState.adult);
-    updateLibraryViews();
+    const view = updateLibraryViews();
+    resetViewScroll();
+    Promise.resolve(view).then(resetViewScroll);
   };
 
   window.addEventListener('pageshow', (event) => {
@@ -1938,6 +1949,10 @@
   };
 
   const init = () => {
+    try {
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    } catch {
+    }
     filterSummaryBuild();
     if (filterState.adult) document.body.classList.add('show-adult');
     updateSortUi();
