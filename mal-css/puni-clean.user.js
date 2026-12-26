@@ -1128,58 +1128,98 @@
     return TYPE_ORDER.filter((name) => (counts.get(name) || 0) > 0).map((name) => [name, name, counts.get(name)]);
   };
 
-  const themeResponseResult = (text) => {
-    const trimmed = text.trim();
-    if (!trimmed) return null;
+  const fetchThemeMembersPageOnce = async (id, offset) => {
+    const url = `/animelist/${user}/load.json?offset=${offset}&status=7&genre=${id}`;
     try {
-      const data = JSON.parse(trimmed);
-      if (Array.isArray(data)) return data.length > 0;
-      if (Array.isArray(data?.items)) return data.items.length > 0;
-    } catch {
-      return null;
-    }
-    return null;
-  };
-
-  const cancelThemeReader = (reader) => {
-    try {
-      Promise.resolve(reader.cancel()).catch(() => {});
-    } catch {
-      return;
-    }
-  };
-
-  const themeHasMatch = async (id) => {
-    try {
-      const response = await fetch(`/animelist/${user}/load.json?offset=0&status=7&genre=${id}`, { credentials: 'same-origin' });
+      const response = await fetch(url, { credentials: 'same-origin' });
       if (!response.ok) return null;
-      if (!response.body) {
-        const text = await response.text();
-        return themeResponseResult(text);
-      }
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let text = '';
-      while (text.length < 4096) {
-        const { done, value } = await reader.read();
-        if (done) {
-          text += decoder.decode();
-          return themeResponseResult(text);
-        }
-        text += decoder.decode(value, { stream: true });
-        if (/^\s*\[\s*\]|"items"\s*:\s*\[\s*\]/.test(text)) {
-          cancelThemeReader(reader);
-          return false;
-        }
-        if (/^\s*\[\s*\{|"items"\s*:\s*\[\s*\{|"anime_id"/.test(text)) {
-          cancelThemeReader(reader);
-          return true;
-        }
-      }
-      cancelThemeReader(reader);
-      return themeResponseResult(text);
+      const data = await response.json();
+      if (Array.isArray(data)) return data;
+      return Array.isArray(data?.items) ? data.items : null;
     } catch {
       return null;
+    }
+  };
+
+  const fetchThemeMembersPage = async (id, offset) => {
+    const first = await fetchThemeMembersPageOnce(id, offset);
+    if (first !== null) return first;
+    return fetchThemeMembersPageOnce(id, offset);
+  };
+
+  const fetchThemeMembers = async (id, pageFetch = fetchThemeMembersPage) => {
+    const members = new Set();
+    let offset = 0;
+    let complete = false;
+    for (let page = 0; page < THEME_MAX_PAGES; page += 1) {
+      const items = await pageFetch(id, offset);
+      if (items === null) return null;
+      items.forEach((item) => {
+        const animeId = Number(item?.anime_id);
+        if (animeId) members.add(animeId);
+      });
+      offset += items.length;
+      if (items.length < 300) {
+        complete = true;
+        break;
+      }
+    }
+    return complete ? members : null;
+  };
+
+  const readThemeMembers = (id) => {
+    const key = themeMemberKey(id);
+    if (themeMemberCache.has(key)) return themeMemberCache.get(key);
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (!Array.isArray(cached)) return null;
+      const members = new Set(cached.map(Number).filter(Boolean));
+      themeMemberCache.set(key, members);
+      return members;
+    } catch {
+      return null;
+    }
+  };
+
+  const themeCountMap = (state = filterState, ids = []) => {
+    const counts = new Map();
+    const sets = new Map();
+    ids.forEach((rawId) => {
+      const id = Number(rawId);
+      const members = readThemeMembers(id);
+      if (members) sets.set(id, members);
+    });
+    if (!sets.size) return counts;
+    library.forEach((entry, id) => {
+      if (!state.adult && entry.genres.includes(HENTAI_GENRE)) return;
+      sets.forEach((members, themeId) => {
+        if (members.has(id)) counts.set(themeId, (counts.get(themeId) || 0) + 1);
+      });
+    });
+    return counts;
+  };
+
+  const loadThemeMembers = async (id) => {
+    const cached = readThemeMembers(id);
+    if (cached) return cached;
+    const key = themeMemberKey(id);
+    if (themeMemberPromises.has(key)) return themeMemberPromises.get(key);
+    const promise = (async () => {
+      const members = await fetchThemeMembers(id);
+      if (!members) return null;
+      themeMemberCache.set(key, members);
+      try {
+        sessionStorage.setItem(key, JSON.stringify([...members]));
+      } catch {
+        return members;
+      }
+      return members;
+    })();
+    themeMemberPromises.set(key, promise);
+    try {
+      return await promise;
+    } finally {
+      themeMemberPromises.delete(key);
     }
   };
 
@@ -1192,13 +1232,17 @@
       try {
         const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
         if (Array.isArray(cached)) {
-          themeMatches = new Set(cached);
-          return themeMatches;
+          const ids = cached.map(Number).filter(Boolean);
+          if (ids.every((id) => readThemeMembers(id))) {
+            themeMatches = new Set(ids);
+            return themeMatches;
+          }
         }
       } catch {
         themeMatches = null;
       }
       const found = new Set();
+      const staged = new Map();
       let pending = GENRES.Themes.map(([id]) => Number(id));
       let failedIds = [];
       for (let attempt = 0; attempt < THEME_PROBE_ATTEMPTS && pending.length; attempt += 1) {
@@ -1207,9 +1251,13 @@
         const worker = async () => {
           while (index < pending.length) {
             const id = pending[index++];
-            const result = await themeHasMatch(id);
-            if (result === true) found.add(id);
-            else if (result === null) nextFailed.push(id);
+            const cachedMembers = readThemeMembers(id);
+            const members = cachedMembers || await fetchThemeMembers(id, fetchThemeMembersPageOnce);
+            if (members === null) nextFailed.push(id);
+            else {
+              staged.set(id, members);
+              if (members.size) found.add(id);
+            }
             if (panel.querySelector('.qa-step[data-step="filters"]')?.hidden === false) {
               qfChecking.textContent = `Checking your themes… ${found.size} found`;
             }
@@ -1234,6 +1282,15 @@
         return null;
       }
       themeMatches = found;
+      found.forEach((id) => {
+        const members = staged.get(id);
+        const memberKey = themeMemberKey(id);
+        themeMemberCache.set(memberKey, members);
+        try {
+          sessionStorage.setItem(memberKey, JSON.stringify([...members]));
+        } catch {
+        }
+      });
       try {
         sessionStorage.setItem(key, JSON.stringify([...found]));
       } catch {
@@ -1242,77 +1299,6 @@
       return themeMatches;
     })();
     return themeCheckPromise;
-  };
-
-  const readThemeMembers = (id) => {
-    const key = themeMemberKey(id);
-    if (themeMemberCache.has(key)) return themeMemberCache.get(key);
-    try {
-      const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
-      if (!Array.isArray(cached)) return null;
-      const members = new Set(cached.map(Number).filter(Boolean));
-      themeMemberCache.set(key, members);
-      return members;
-    } catch {
-      return null;
-    }
-  };
-
-  const fetchThemeMembersPage = async (id, offset) => {
-    const url = `/animelist/${user}/load.json?offset=${offset}&status=7&genre=${id}`;
-    const once = async () => {
-      try {
-        const response = await fetch(url, { credentials: 'same-origin' });
-        if (!response.ok) return null;
-        const data = await response.json();
-        if (Array.isArray(data)) return data;
-        return Array.isArray(data?.items) ? data.items : null;
-      } catch {
-        return null;
-      }
-    };
-    const first = await once();
-    if (first !== null) return first;
-    return once();
-  };
-
-  const loadThemeMembers = async (id) => {
-    const cached = readThemeMembers(id);
-    if (cached) return cached;
-    const key = themeMemberKey(id);
-    if (themeMemberPromises.has(key)) return themeMemberPromises.get(key);
-    const promise = (async () => {
-      const members = new Set();
-      let offset = 0;
-      let complete = false;
-      for (let page = 0; page < THEME_MAX_PAGES; page += 1) {
-        const items = await fetchThemeMembersPage(id, offset);
-        if (items === null) return null;
-        items.forEach((item) => {
-          const animeId = Number(item?.anime_id);
-          if (animeId) members.add(animeId);
-        });
-        offset += items.length;
-        if (items.length < 300) {
-          complete = true;
-          break;
-        }
-      }
-      if (!complete) return null;
-      themeMemberCache.set(key, members);
-      try {
-        sessionStorage.setItem(key, JSON.stringify([...members]));
-      } catch {
-        return members;
-      }
-      return members;
-    })();
-    themeMemberPromises.set(key, promise);
-    try {
-      return await promise;
-    } finally {
-      themeMemberPromises.delete(key);
-    }
   };
 
   const loadSelectedThemeMembers = async () => {
@@ -1373,7 +1359,8 @@
       qfChecking.hidden = true;
       const selected = [...state.themes].map((id) => [id, catalogName(id)]);
       const all = [...themes, ...selected.filter(([id]) => !themes.some(([themeId]) => Number(themeId) === id))];
-      qfThemeWrap.innerHTML = all.map(([id, name]) => chipMarkup('themes', id, name, state.themes.has(Number(id)))).join('');
+      const counts = themeCountMap(state, all.map(([id]) => id));
+      qfThemeWrap.innerHTML = all.map(([id, name]) => chipMarkup('themes', id, name, state.themes.has(Number(id)), counts.get(Number(id)))).join('');
     }
     panel.querySelectorAll('.qa-step[data-step="filters"] .qf-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
