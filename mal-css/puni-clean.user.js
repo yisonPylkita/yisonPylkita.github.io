@@ -1037,6 +1037,11 @@
       url.searchParams.delete('genre');
       url.searchParams.delete('type');
       url.searchParams.delete('adult');
+      for (const key of ['order', 'order2']) {
+        url.searchParams.delete(key);
+        const value = new URLSearchParams(location.search).get(key);
+        if (value) url.searchParams.set(key, value);
+      }
       [...filterState.genres, ...filterState.themes].forEach((id) => url.searchParams.append('genre', id));
       if (filterState.type) url.searchParams.set('type', TYPE_IDS[filterState.type]);
       if (filterState.adult) url.searchParams.set('adult', '1');
