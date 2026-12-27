@@ -904,20 +904,38 @@
     return manualActionFrom(jobs.mal);
   }
 
-  function actionIds(value) {
-    if (!Array.isArray(value)) return [];
-    return value
-      .filter((item) => item !== null && item !== undefined && String(item).trim() !== "")
-      .map((item) => String(item).trim());
+  function actionCount(value, legacy) {
+    if (typeof value === "number" && Number.isFinite(value) && value >= 0) return Math.trunc(value);
+    if (!Array.isArray(legacy)) return 0;
+    return legacy.filter((item) => item !== null && item !== undefined && String(item).trim() !== "").length;
+  }
+
+  function actionAddedCount(action) {
+    return actionCount(action.addedCount, action.added);
+  }
+
+  function actionRemovedCount(action) {
+    return actionCount(action.removedCount, action.removed);
+  }
+
+  function actionAdultIdCount(action) {
+    return actionCount(action.adultIdCount, action.ids);
   }
 
   function actionChangeText(action) {
-    const added = actionIds(action.added).length;
-    const removed = actionIds(action.removed).length;
+    const added = actionAddedCount(action);
+    const removed = actionRemovedCount(action);
     if (added && removed) return `${added} adult ID${added === 1 ? "" : "s"} added, ${removed} removed`;
     if (added) return `${added} adult ID${added === 1 ? "" : "s"} added`;
     if (removed) return `${removed} adult ID${removed === 1 ? "" : "s"} removed`;
     return "adult ID list updated";
+  }
+
+  function actionCountText(action) {
+    const total = actionAdultIdCount(action);
+    const added = actionAddedCount(action);
+    const removed = actionRemovedCount(action);
+    return `${total} total, ${removed} removed, ${added} added`;
   }
 
   function actionSummary(action) {
@@ -925,16 +943,7 @@
   }
 
   function actionIdSummary(action) {
-    const parts = [];
-    const added = actionIds(action.added);
-    const removed = actionIds(action.removed);
-    if (added.length) parts.push(`Added: ${added.join(", ")}.`);
-    if (removed.length) parts.push(`Removed: ${removed.join(", ")}.`);
-    if (!parts.length) {
-      const ids = actionIds(action.ids);
-      if (ids.length) parts.push(`Adult IDs: ${ids.join(", ")}.`);
-    }
-    return truncate(parts.join(" "), 200);
+    return truncate(`Adult IDs: ${actionCountText(action)}.`, 200);
   }
 
   function actionMessage(action) {
@@ -1188,7 +1197,7 @@
     const userscript = userscriptState();
     const action = malManualAction();
     if (action) {
-      const metaParts = [`Public CSS deploy · ${actionChangeText(action)}`];
+      const metaParts = [`Public CSS deploy · Adult IDs: ${actionCountText(action)}`];
       if (userscript.state === "update") {
         metaParts.push(`userscript ${userscript.installed} → ${userscript.latest}`);
       }
