@@ -318,6 +318,52 @@
     line-height: 1.55;
   }
 
+  a.link-row[data-state="update"],
+  a.link-row[data-state="action"] {
+    background: var(--amber-soft);
+  }
+
+  a.link-row[data-state="update"]:hover,
+  a.link-row[data-state="action"]:hover {
+    background: var(--amber-soft);
+  }
+
+  a.link-row[data-state="update"] .row-desc,
+  a.link-row[data-state="action"] .row-desc {
+    color: var(--ink);
+  }
+
+  .row-status {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 1px 5px;
+    background: var(--card);
+    border: 1.5px solid var(--dim);
+    color: var(--ink);
+    font-family: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 7.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    vertical-align: 1px;
+  }
+
+  a.link-row[data-state="update"] .row-status,
+  a.link-row[data-state="action"] .row-status {
+    border-color: var(--amber);
+    background: var(--amber-soft);
+  }
+
+  .row-status.row-status-action {
+    color: var(--amber-ink);
+  }
+
+  a.link-row[data-state="current"] .row-status {
+    border-color: var(--teal);
+    background: var(--teal-soft);
+  }
+
   .row-desc code {
     color: var(--ink);
     font-family: "Space Mono", monospace;
@@ -387,6 +433,12 @@
     background: var(--state-soft);
   }
 
+  .watch-row[data-state="action"] {
+    --state-color: var(--amber);
+    --state-soft: var(--amber-soft);
+    background: var(--state-soft);
+  }
+
   .watch-row[data-state="failed"] {
     --state-color: var(--danger);
     --state-soft: var(--danger-soft);
@@ -441,6 +493,7 @@
   }
 
   .watch-row[data-state="stale"] .watch-meta,
+  .watch-row[data-state="action"] .watch-meta,
   .watch-row[data-state="failed"] .watch-meta {
     color: var(--ink);
   }
@@ -463,6 +516,10 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+  }
+
+  .watch-alert.watch-action {
+    border-left-color: var(--amber);
   }
 
   .run-dots {
@@ -618,9 +675,9 @@
       <span>4</span>
     </div>
     <div class="list">
-      <a class="link-row" href="/mal-css/">
+      <a class="link-row" id="puni-row" href="/mal-css/">
         <span class="row-title">Puni Clean</span>
-        <span class="row-desc">MAL theme &amp; userscript</span>
+        <span class="row-desc"><span class="row-status row-status-action" id="puni-action-status" hidden></span><span class="row-status" id="puni-status" hidden></span><span id="puni-desc">MAL theme &amp; userscript</span></span>
         <span class="row-arrow" aria-hidden="true">→</span>
       </a>
       <a class="link-row" href="https://github.com/yisonPylkita/mal-css/blob/main/data/comix/library.md" target="_blank" rel="noopener">
@@ -697,6 +754,7 @@
             <span id="mal-last">Awaiting first run</span>
           </p>
           <div class="watch-alert" id="mal-incident" hidden></div>
+          <div class="watch-alert watch-action" id="mal-action" hidden></div>
         </div>
         <div class="run-dots" id="mal-runs" aria-label="Recent anime runs"><span class="run-caption">—</span></div>
       </article>
@@ -760,11 +818,25 @@
       countId: "mal-meta-count",
       lastId: "mal-last",
       runsId: "mal-runs",
-      incidentId: "mal-incident"
+      incidentId: "mal-incident",
+      actionId: "mal-action"
     }
   };
 
+  const MANUAL_ACTION_DEFAULTS = {
+    title: "Deploy public CSS for updated adult IDs",
+    message: "New adult IDs were precomputed. Deploy the updated public CSS to MyAnimeList.",
+    documentationUrl: "https://github.com/yisonPylkita/mal-css#deployment"
+  };
+
   const byId = (id) => document.getElementById(id);
+
+  let statusLoaded = false;
+  let statusPayload = null;
+  let statusError = null;
+  let installedVersion = "";
+  let latestVersion = "";
+  let latestFailed = false;
 
   function parseDate(value) {
     if (!value) return null;
@@ -820,10 +892,68 @@
     return link;
   }
 
+  function manualActionFrom(job) {
+    if (!job || typeof job !== "object") return null;
+    const action = job.manualAction;
+    if (!action || typeof action !== "object" || action.required !== true) return null;
+    return action;
+  }
+
+  function malManualAction() {
+    const jobs = statusPayload && typeof statusPayload.jobs === "object" && statusPayload.jobs ? statusPayload.jobs : {};
+    return manualActionFrom(jobs.mal);
+  }
+
+  function actionIds(value) {
+    if (!Array.isArray(value)) return [];
+    return value
+      .filter((item) => item !== null && item !== undefined && String(item).trim() !== "")
+      .map((item) => String(item).trim());
+  }
+
+  function actionChangeText(action) {
+    const added = actionIds(action.added).length;
+    const removed = actionIds(action.removed).length;
+    if (added && removed) return `${added} adult ID${added === 1 ? "" : "s"} added, ${removed} removed`;
+    if (added) return `${added} adult ID${added === 1 ? "" : "s"} added`;
+    if (removed) return `${removed} adult ID${removed === 1 ? "" : "s"} removed`;
+    return "adult ID list updated";
+  }
+
+  function actionSummary(action) {
+    return `Public CSS updated (${actionChangeText(action)}) · deploy to MAL`;
+  }
+
+  function actionIdSummary(action) {
+    const parts = [];
+    const added = actionIds(action.added);
+    const removed = actionIds(action.removed);
+    if (added.length) parts.push(`Added: ${added.join(", ")}.`);
+    if (removed.length) parts.push(`Removed: ${removed.join(", ")}.`);
+    if (!parts.length) {
+      const ids = actionIds(action.ids);
+      if (ids.length) parts.push(`Adult IDs: ${ids.join(", ")}.`);
+    }
+    return truncate(parts.join(" "), 200);
+  }
+
+  function actionMessage(action) {
+    return truncate(action.message || MANUAL_ACTION_DEFAULTS.message, 240);
+  }
+
+  function actionDocumentationUrl(action) {
+    return typeof action.documentationUrl === "string" && action.documentationUrl
+      ? action.documentationUrl
+      : MANUAL_ACTION_DEFAULTS.documentationUrl;
+  }
+
   function renderJob(view) {
     const { cfg, raw } = view;
-    byId(cfg.rowId).dataset.state = raw ? view.state : "idle";
-    byId(cfg.badgeId).textContent = raw ? stateLabel(view.state) : "No report";
+    const action = cfg.actionId ? manualActionFrom(raw) : null;
+    const rowState = raw ? (action && view.state === "healthy" ? "action" : view.state) : "idle";
+    const badgeText = raw ? (action && view.state === "healthy" ? "Action required" : stateLabel(view.state)) : "No report";
+    byId(cfg.rowId).dataset.state = rowState;
+    byId(cfg.badgeId).textContent = badgeText;
 
     const metricValue = view.metrics[cfg.metricKey];
     if (typeof metricValue === "number" && Number.isFinite(metricValue)) {
@@ -875,6 +1005,26 @@
     } else {
       incident.hidden = true;
     }
+
+    if (cfg.actionId) {
+      const actionBox = byId(cfg.actionId);
+      actionBox.replaceChildren();
+      if (action) {
+        actionBox.hidden = false;
+        const summary = actionIdSummary(action);
+        const text = summary ? `${actionMessage(action)} ${summary} ` : `${actionMessage(action)} `;
+        actionBox.append(
+          document.createTextNode(text),
+          incidentLink(actionDocumentationUrl(action), "Deployment steps ↗")
+        );
+        const titleParts = [action.title || MANUAL_ACTION_DEFAULTS.title];
+        if (action.since) titleParts.push(`Updated ${formatStamp(action.since)}.`);
+        actionBox.setAttribute("title", titleParts.join(" "));
+      } else {
+        actionBox.hidden = true;
+        actionBox.removeAttribute("title");
+      }
+    }
   }
 
   function setPulse(tone, icon, title, meta, score, link) {
@@ -889,8 +1039,13 @@
       linkEl.hidden = false;
       linkEl.textContent = link.label;
       linkEl.href = link.href;
-      linkEl.target = "_blank";
-      linkEl.rel = "noopener";
+      if (link.internal) {
+        linkEl.removeAttribute("target");
+        linkEl.removeAttribute("rel");
+      } else {
+        linkEl.target = "_blank";
+        linkEl.rel = "noopener";
+      }
     } else {
       linkEl.hidden = true;
       linkEl.removeAttribute("href");
@@ -899,13 +1054,94 @@
     }
   }
 
-  function renderStatus(payload, loadError) {
+  function jobViews() {
+    const jobs = statusPayload && typeof statusPayload.jobs === "object" && statusPayload.jobs ? statusPayload.jobs : {};
     const nowMs = Date.now();
-    const jobs = payload && typeof payload.jobs === "object" && payload.jobs ? payload.jobs : {};
-    const views = Object.keys(JOBS).map((key) => jobView(key, jobs[key], nowMs));
-    views.forEach(renderJob);
+    return Object.keys(JOBS).map((key) => jobView(key, jobs[key], nowMs));
+  }
 
-    if (loadError) {
+  function normalizeVersion(value) {
+    return typeof value === "string" ? value.trim() : "";
+  }
+
+  function parseVersion(value) {
+    const match = normalizeVersion(value).match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+    if (!match) return null;
+    return [Number(match[1]), Number(match[2] || 0), Number(match[3] || 0)];
+  }
+
+  function compareVersions(left, right) {
+    const a = parseVersion(left);
+    const b = parseVersion(right);
+    if (!a || !b) return null;
+    for (let index = 0; index < 3; index += 1) {
+      if (a[index] !== b[index]) return a[index] < b[index] ? -1 : 1;
+    }
+    return 0;
+  }
+
+  function userscriptState() {
+    if (!installedVersion) return { state: "unknown", installed: "", latest: "" };
+    if (latestFailed || !latestVersion) return { state: "unavailable", installed: installedVersion, latest: "" };
+    const comparison = compareVersions(installedVersion, latestVersion);
+    if (comparison === null) return { state: "unknown", installed: installedVersion, latest: latestVersion };
+    if (comparison < 0) return { state: "update", installed: installedVersion, latest: latestVersion };
+    if (comparison > 0) return { state: "newer", installed: installedVersion, latest: latestVersion };
+    return { state: "current", installed: installedVersion, latest: latestVersion };
+  }
+
+  function renderUserscript() {
+    const view = userscriptState();
+    const action = malManualAction();
+    const row = byId("puni-row");
+    const badge = byId("puni-status");
+    const actionBadge = byId("puni-action-status");
+    const desc = byId("puni-desc");
+    row.dataset.state = action ? "action" : view.state;
+    let badgeText = "";
+    let descText = "MAL theme & userscript";
+    let userscriptTitle = "";
+    if (view.state === "update") {
+      badgeText = "Update available";
+      descText = `Installed ${view.installed} → latest ${view.latest}`;
+      userscriptTitle = `Userscript update available. Installed ${view.installed}, latest ${view.latest}.`;
+    } else if (view.state === "current") {
+      badgeText = "Up to date";
+      descText = `Installed ${view.installed} · latest ${view.latest}`;
+      userscriptTitle = `Userscript up to date. Installed ${view.installed}, latest ${view.latest}.`;
+    } else if (view.state === "newer") {
+      badgeText = "Newer";
+      descText = `Installed ${view.installed} · newer than published ${view.latest}`;
+      userscriptTitle = `Installed userscript ${view.installed} is newer than published ${view.latest}.`;
+    }
+    let descTitle = "";
+    if (action) {
+      const summary = actionSummary(action);
+      descText = view.state === "update" ? `${summary} · userscript ${view.installed} → ${view.latest}` : summary;
+      descTitle = `${action.title || MANUAL_ACTION_DEFAULTS.title}. ${action.message || MANUAL_ACTION_DEFAULTS.message}`;
+      if (action.since) descTitle += ` Updated ${formatStamp(action.since)}.`;
+      if (view.state === "update") descTitle = `${descTitle} ${userscriptTitle}`;
+    }
+    actionBadge.hidden = !action;
+    actionBadge.textContent = action ? "Action required" : "";
+    badge.hidden = !badgeText;
+    badge.textContent = badgeText;
+    desc.textContent = descText;
+    const title = descTitle || userscriptTitle;
+    if (title) row.setAttribute("title", title);
+    else row.removeAttribute("title");
+  }
+
+  function renderUserscriptState() {
+    renderUserscript();
+    renderPulse();
+  }
+
+  function renderPulse() {
+    if (!statusLoaded) return;
+    const views = jobViews();
+
+    if (statusError) {
       setPulse("bad", "!", "Status unavailable.", "Could not load status.json.", "—", null);
       return;
     }
@@ -949,7 +1185,67 @@
       return;
     }
 
+    const userscript = userscriptState();
+    const action = malManualAction();
+    if (action) {
+      const metaParts = [`Public CSS deploy · ${actionChangeText(action)}`];
+      if (userscript.state === "update") {
+        metaParts.push(`userscript ${userscript.installed} → ${userscript.latest}`);
+      }
+      setPulse("warn", "!", "Manual action required.", metaParts.join(" · "), score, {
+        label: "Deployment steps ↗",
+        href: actionDocumentationUrl(action)
+      });
+      return;
+    }
+
+    if (userscript.state === "update") {
+      setPulse("warn", "!", "Userscript update available.", `Installed ${userscript.installed} · latest ${userscript.latest}`, score, {
+        label: "Update userscript →",
+        href: "/mal-css/",
+        internal: true
+      });
+      return;
+    }
+
     setPulse("ok", "✓", "All clear.", `Last check · ${formatStamp(latestRun)}`, score, null);
+  }
+
+  function renderStatus(payload, loadError) {
+    statusLoaded = true;
+    statusPayload = payload;
+    statusError = loadError;
+    renderUserscript();
+    jobViews().forEach(renderJob);
+    renderPulse();
+  }
+
+  function applyInstalledVersion(value) {
+    const version = normalizeVersion(value);
+    if (!version || version === installedVersion) return;
+    installedVersion = version;
+    renderUserscriptState();
+  }
+
+  function readInstalledVersion() {
+    applyInstalledVersion(document.documentElement.dataset.puniCleanVersion);
+    applyInstalledVersion(window.__puniCleanUserscriptVersion);
+  }
+
+  async function fetchLatestVersion() {
+    try {
+      const response = await fetch(`mal-css/puni-clean.user.js?t=${Date.now()}`, { cache: "no-store" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const text = await response.text();
+      const match = text.match(/^\/\/\s*@version\s+(\S+)\s*$/m);
+      if (!match) throw new Error("version missing");
+      latestVersion = match[1];
+      latestFailed = false;
+    } catch (error) {
+      latestVersion = "";
+      latestFailed = true;
+    }
+    renderUserscriptState();
   }
 
   async function loadStatus() {
@@ -976,6 +1272,18 @@
       copyButton.textContent = "Copy";
     }, 1600);
   });
+
+  window.addEventListener("puni-clean:version", (event) => {
+    applyInstalledVersion(event.detail && event.detail.version);
+  });
+  renderUserscript();
+  readInstalledVersion();
+  document.addEventListener("DOMContentLoaded", readInstalledVersion);
+  window.addEventListener("load", readInstalledVersion);
+  window.setTimeout(readInstalledVersion, 0);
+  window.setTimeout(readInstalledVersion, 300);
+  window.setTimeout(readInstalledVersion, 1200);
+  fetchLatestVersion();
 
   loadStatus();
   window.setInterval(loadStatus, 5 * 60 * 1000);
