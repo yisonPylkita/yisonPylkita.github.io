@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "updatedAt": "2027-01-02T10:54:20Z",
+  "jobs": {
+    "comix": {
+      "name": "Comix library archive",
+      "state": "healthy",
+      "lastRunAt": "2027-01-02T10:39:44Z",
+      "lastRunUrl": "https://github.com/yisonPylkita/mal-css/actions/runs/53285853030",
+      "lastSuccessAt": "2027-01-02T10:39:44Z",
+      "lastError": null,
+      "issueUrl": null,
+      "metrics": {
+        "titles": 182,
+        "in_library": 175,
+        "in_history": 156,
+        "reading": 171,
+        "completed": 2,
+        "history_only": 7
+      },
+      "runs": [
+        {
+          "state": "ok",
+          "at": "2026-12-26T10:24:55Z",
+          "url": "https://github.com/yisonPylkita/mal-css/actions/runs/51934302224"
+        },
+        {
+          "state": "ok",
+          "at": "2026-12-28T11:59:44Z",
+          "url": "https://github.com/yisonPylkita/mal-css/actions/runs/52290268988"
+        },
+        {
+          "state": "ok",
+          "at": "2026-12-29T11:24:48Z",
+          "url": "https://github.com/yisonPylkita/mal-css/actions/runs/52510247325"
+        },
+        {
+          "state": "ok",
+          "at": "2026-12-30T10:59:49Z",
+          "url": "https://github.com/yisonPylkita/mal-css/actions/runs/52735854662"
+        },
+        {
+          "state": "ok",
+          "at": "2026-12-31T11:21:51Z",
+          "url": "https://github.com/yisonPylkita/mal-css/actions/runs/52955479881"
+        },
+        {
+          "state": "ok",
+          "at": "2027-01-01T11:33:49Z",
+          "url": "https://github.com/yisonPylkita/mal-css/actions/runs/53132600891"
+        },
+        {
+          "state": "ok",
+          "at": "2027-01-02T10:39:44Z",
+          "url": "https://github.com/yisonPylkita/mal-css/actions/runs/53285853030"
+        }
+      ]
+    },
+    "games": {
+      "name": "Game library archive",
+      "state": "healthy",
+      "lastRunAt": "2027-01-02T10:46:43Z",
+      "lastRunUrl": "https://github.com/yisonPylkita/game-library/actions/runs/53286577471",
+      "lastSuccessAt": "2027-01-02T10:46:43Z",
+      "lastError": null,
+      "issueUrl": null,
+      "metrics": {
+        "games": 842,
+        "unique_games": 788,
+        "playing": 5,
+        "played": 395,
+        "unplayed": 442,
+        "completed": 1
+      },
+      "runs": [
+        {
+          "state": "ok",
+          "at": "2026-12-27T10:42:14Z",
+          "url": "https://github.com/yisonPylkita/game-library/actions/runs/52096481662"
+        },
+        {
+          "state": "ok",
+          "at": "2026-12-28T12:22:41Z",
+          "url": "https://github.com/yisonPylkita/game-library/actions/runs/52293989684"
+        },
+        {
+          "state": "ok",
+          "at": "2026-12-29T11:36:12Z",
+          "url": "https://github.com/yisonPylkita/game-library/actions/runs/52512087315"
+        },
+        {
+          "state": "ok",
+          "at": "2026-12-30T11:13:50Z",
+          "url": "https://github.com/yisonPylkita/game-library/actions/runs/52738148030"
+        },
+        {
+          "state": "ok",
+          "at": "2026-12-31T11:31:55Z",
+          "url": "https://github.com/yisonPylkita/game-library/actions/runs/52956838343"
+        },
+        {
+          "state": "ok",
+          "at": "2027-01-01T11:48:01Z",
+          "url": "https://github.com/yisonPylkita/game-library/actions/runs/53134102599"
+        },
+        {
+          "state": "ok",
+          "at": "2027-01-02T10:46:43Z",
+          "url": "https://github.com/yisonPylkita/game-library/actions/runs/53286577471"
+        }
+      ]
+    },
+    "mal": {
+      "name": "Anime list history",
+      "state": "healthy",
+      "lastRunAt": "2027-01-02T10:54:20Z",
+      "lastRunUrl": "https://github.com/yisonPylkita/mal-css/actions/runs/53287335784",
+      "lastSuccessAt": "2027-01-02T10:54:20Z",
+      "lastError": null,
+      "issueUrl": null,
+      "metrics": {
+        "entries": 1641,
+        "completed": 297,
+        "watching": 0,
+        "on_hold": 21,
+        "dropped": 1,
+        "plan_to_read": 1322
+      },
+      "runs": [
+        {
+          "state": "ok",
+          "at": "2026-12-27T17:23:32Z",
+          "url": "https://github.com/yisonPylkita/mal-css/actions/runs/52144482092"
+        },
+        {
+          "state": "ok",
+          "at": "2026-12-28T12:33:20Z",
+          "url": "https://github.com/yisonPylkita/mal-css/actions/runs/52295750308"
+        },
+        {
+          "state": "ok",
+          "at": "2026-12-29T11:44:33Z",
+          "url": "https://github.com/yisonPylkita/mal-css/actions/runs/52513423176"
+        },
+        {
+          "state": "ok",
+          "at": "2026-12-30T11:20:56Z",
+          "url": "https://github.com/yisonPylkita/mal-css/actions/runs/52739291829"
+        },
+        {
+          "state": "ok",
+          "at": "2026-12-31T11:39:43Z",
+          "url": "https://github.com/yisonPylkita/mal-css/actions/runs/52957910427"
+        },
+        {
+          "state": "ok",
+          "at": "2027-01-01T11:53:42Z",
+          "url": "https://github.com/yisonPylkita/mal-css/actions/runs/53134694148"
+        },
+        {
+          "state": "ok",
+          "at": "2027-01-02T10:54:20Z",
+          "url": "https://github.com/yisonPylkita/mal-css/actions/runs/53287335784"
+        }
+      ],
+      "manualAction": {
+        "required": true,
+        "kind": "deploy-public-css",
+        "title": "Deploy public CSS for updated adult IDs",
+        "message": "New adult IDs were precomputed. Deploy the updated public CSS to MyAnimeList.",
+        "addedCount": 0,
+        "removedCount": 6,
+        "adultIdCount": 1,
+        "since": "2026-12-27T17:23:27Z",
+        "documentationUrl": "https://github.com/yisonPylkita/mal-css#deployment"
+      }
+    }
+  }
+}
